@@ -23,7 +23,12 @@ def load_rows(csv_paths: list[str]) -> list[dict]:
                     "dec_mib_s": float(r["dec_mib_s"]),
                     "overhead_bytes": int(float(r["overhead_bytes"])),
                 })
-    return rows
+    seen, unique = set(), []
+    for r in rows:  # RSA/ElGamal appear in both CSVs; keep the first copy
+        if (r["scheme"], r["size_mib"]) not in seen:
+            seen.add((r["scheme"], r["size_mib"]))
+            unique.append(r)
+    return unique
 
 
 def write_latex_table(rows: list[dict], out_path: Path) -> None:
@@ -33,6 +38,7 @@ def write_latex_table(rows: list[dict], out_path: Path) -> None:
         "\\centering",
         "\\caption{File Encryption and Decryption Benchmarks Across 5 Trials (WSL2, Intel Core i7-10870H).}",
         "\\label{tab:benchmarks}",
+        "\\resizebox{\\linewidth}{!}{%",
         "\\begin{tabular}{llrrrrr}",
         "\\toprule",
         "Scheme & Size (MiB) & Enc Time (ms) & Enc (MiB/s) & Dec Time (ms) & Dec (MiB/s) & Overhead (B) \\\\",
@@ -48,7 +54,8 @@ def write_latex_table(rows: list[dict], out_path: Path) -> None:
         )
     lines.extend([
         "\\bottomrule",
-        "\\end{tabular}",
+        "\\end{tabular}%",
+        "}",
         "\\end{table*}",
     ])
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -67,6 +74,9 @@ def make_throughput_chart(rows: list[dict], out_path: Path) -> None:
         ax_enc.plot(xs, [r["enc_mib_s"] for r in sub], marker="o", label=scheme)
         ax_dec.plot(xs, [r["dec_mib_s"] for r in sub], marker="s", label=scheme)
 
+    for ax in (ax_enc, ax_dec):
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
     ax_enc.set_title("Encryption Throughput")
     ax_enc.set_ylabel("Throughput (MiB/s)")
     ax_enc.set_xlabel("Plaintext Size (MiB)")
@@ -95,6 +105,8 @@ def make_latency_overhead_chart(rows: list[dict], out_path: Path) -> None:
         ax_lat.plot(xs, [r["enc_ms"] for r in sub], marker="o", label=scheme)
         ax_ovh.plot(xs, [r["overhead_bytes"] / (1024 * 1024) for r in sub], marker="^", label=scheme)
 
+    for ax in (ax_lat, ax_ovh):
+        ax.set_xscale("log", base=2)
     ax_lat.set_yscale("log")
     ax_lat.set_title("Mean Encryption Time (Log Scale)")
     ax_lat.set_ylabel("Time (ms)")
