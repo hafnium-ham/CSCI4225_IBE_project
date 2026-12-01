@@ -10,6 +10,8 @@ bench-ops:
 	python3 bench_ops.py
 	python3 plot_ops.py
 	python3 opcounts.py
+	python3 make_ops_tables.py
 
 report:
 	python3 make_report_assets.py
+	python3 make_ops_tables.py

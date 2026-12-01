@@ -79,22 +79,24 @@ def bench_scheme(label, setup_ms, enc_fn, dec_fn, mib, trials, work_dir):
 
 
 def make_schemes(schemes, curve, rsa_bits, elg_bits):
-    """Returns [(label, setup_ms, enc_fn, dec_fn)]. All keys are made before any timing starts."""
+    """Returns [(label, setup_ms, enc_fn, dec_fn)]. All keys are made before any timing starts.
+    Each function binds its own keys as default arguments: closures over the shared names `pub`/`priv`
+    would all see the last scheme's keys."""
     out = []
     if "rsa" in schemes:
         t0 = time.perf_counter()
         pub, priv = rsa_keygen(rsa_bits)
         ms = (time.perf_counter() - t0) * 1000.0
         out.append((f"RSA-{rsa_bits}", ms,
-                    lambda i, o: rsa_encrypt_file(pub, i, o),
-                    lambda i, o: rsa_decrypt_file(priv, i, o)))
+                    lambda i, o, k=pub: rsa_encrypt_file(k, i, o),
+                    lambda i, o, k=priv: rsa_decrypt_file(k, i, o)))
     if "elgamal" in schemes:
         t0 = time.perf_counter()
         pub, priv = elgamal_keygen(elg_bits)  # includes the one-off safe-prime search
         ms = (time.perf_counter() - t0) * 1000.0
         out.append((f"ElGamal-{elg_bits}", ms,
-                    lambda i, o: elgamal_encrypt_file(pub, i, o),
-                    lambda i, o: elgamal_decrypt_file(priv, i, o)))
+                    lambda i, o, k=pub: elgamal_encrypt_file(k, i, o),
+                    lambda i, o, k=priv: elgamal_decrypt_file(k, i, o)))
     if "ibe" in schemes:
         group = load_group(curve)
         ibe = BonehFranklinIBE(group)
@@ -104,8 +106,8 @@ def make_schemes(schemes, curve, rsa_bits, elg_bits):
         ms = (time.perf_counter() - t0) * 1000.0
         label = "IBE-" + Path(curve).stem if curve.endswith(".param") else f"IBE-{curve}"
         out.append((label, ms,
-                    lambda i, o: encrypt_file(ibe, pk, IDENTITY, i, o),
-                    lambda i, o: decrypt_file(ibe, pk, sk, i, o)))
+                    lambda i, o, a=(ibe, pk): encrypt_file(a[0], a[1], IDENTITY, i, o),
+                    lambda i, o, a=(ibe, pk, sk): decrypt_file(a[0], a[1], a[2], i, o)))
     return out
 
 

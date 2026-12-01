@@ -226,6 +226,14 @@ class TestBenchmarkCode(FileTestCase):
         gc.collect()
         self.assertEqual(row["scheme"], "IBE-a_1024")
 
+    def test_all_schemes_use_their_own_keys(self):
+        """Regression: RSA and ElGamal used to share variable names and ended up with the wrong keys."""
+        schemes = bench.make_schemes(["rsa", "elgamal", "ibe"], "SS512", 1024, 1024)
+        self.assertEqual([s[0] for s in schemes], ["RSA-1024", "ElGamal-1024", "IBE-SS512"])
+        for label, setup_ms, enc_fn, dec_fn in schemes:
+            row = bench.bench_scheme(label, setup_ms, enc_fn, dec_fn, 0.02, 1, Path(self._tmp.name))
+            self.assertEqual(row["scheme"], label)
+
     def test_benchmark_notices_a_wrong_decryption(self):
         def enc(i, o):
             Path(o).write_bytes(Path(i).read_bytes())
@@ -294,6 +302,48 @@ class TestOpsTools(unittest.TestCase):
             b.write_text(header + line + "IBE-BN254,1.0,1,1,0,1,1,0,1,202\n")
             rows = m.load_rows([str(a), str(b)])
         self.assertEqual(sorted(r["scheme"] for r in rows), ["IBE-BN254", "RSA-2048"])
+
+
+    def test_ops_tables_are_generated_from_the_json(self):
+        import make_ops_tables
+        prim = {"pairing": 1e-3, "g1_mul": 1e-3, "gt_exp": 1e-4, "hash_g1": 2e-3}
+        ops = ("setup", "extract", "encrypt", "decrypt")
+        fake = {"curves": {"SS512": {"rbits": 160, "qbits": 512, "security": 80},
+                           "A1024": {"rbits": 224, "qbits": 1024, "security": 112}},
+                "trials": 7,
+                "primitives": {"SS512": prim, "A1024": {k: v * 4 for k, v in prim.items()}},
+                "charm": {c: {op: {"ours_s": 1e-3, "charm_s": 2e-3} for op in ops} for c in ("SS512", "A1024")}}
+        tables = make_ops_tables.build(fake)
+        self.assertEqual(set(tables), {"prims", "charm", "opcount", "growth", "nonhybrid"})
+        self.assertIn("median of 7 calls", tables["prims"])
+        self.assertIn("2.00", tables["charm"])  # Charm / ours
+        for text in tables.values():
+            self.assertIn("\\begin{table}", text)
+
+    def test_security_levels_and_keysize_chart(self):
+        import make_report_assets as m
+        self.assertEqual(m.family_and_level("RSA-2048"), ("RSA", 112))
+        self.assertEqual(m.family_and_level("ElGamal-3072"), ("ElGamal", 128))
+        self.assertEqual(m.family_and_level("IBE-SS512"), ("IBE", 80))
+        self.assertEqual(m.family_and_level("IBE-BN254"), ("IBE", None))  # no security claim for BN254
+        base = {"enc_sd_ms": 0, "enc_mib_s": 1, "dec_sd_ms": 0, "dec_mib_s": 1, "overhead_bytes": 1, "keygen_setup_ms": 1}
+        rows = [dict(base, scheme=s, size_mib=mb, enc_ms=10.0 * mb, dec_ms=5.0 * mb)
+                for s in ("RSA-1024", "RSA-2048", "IBE-SS512", "IBE-a_1024", "IBE-BN254") for mb in (1.0, 4.0)]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "k.png"
+            m.make_keysize_chart(rows, out)
+            self.assertTrue(out.exists())
+
+    def test_results_table_escapes_underscores_and_flags_missing_details(self):
+        import make_report_assets as m
+        row = {"scheme": "IBE-a_1024", "size_mib": 4.0, "enc_ms": 1.0, "enc_sd_ms": 0.1, "enc_mib_s": 4.0,
+               "dec_ms": 1.0, "dec_sd_ms": 0.1, "dec_mib_s": 4.0, "overhead_bytes": 290}
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "t.tex"
+            m.write_latex_table([row], out)  # no hardware or trial count given
+            text = out.read_text()
+        self.assertIn("IBE-a\\_1024", text)
+        self.assertIn("\\todo{hardware}", text)  # shows red in the draft, stops the final build
 
 
 if __name__ == "__main__":

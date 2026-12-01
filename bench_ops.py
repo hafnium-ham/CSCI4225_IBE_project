@@ -41,7 +41,10 @@ def time_it(fn, trials):
     return statistics.median(times)
 
 
-def bench_primitives(group, trials=100):
+TRIALS = 100
+
+
+def bench_primitives(group, trials=TRIALS):
     """Seconds for the four operations Boneh-Franklin is built from (symmetric pairings only)."""
     P = group.random(G1)
     a = group.random(ZR)
@@ -54,7 +57,7 @@ def bench_primitives(group, trials=100):
     }
 
 
-def bench_charm(group, trials=100):
+def bench_charm(group, trials=TRIALS):
     """Our BonehFranklinIBE against Charm's IBE_BonehFranklin: same curve, 32-byte message.
     The message starts with a nonzero byte because Charm's scheme fails on a leading 0x00."""
     msg = b"\x01" + os.urandom(MSG_LEN - 1)
@@ -78,7 +81,7 @@ def bench_charm(group, trials=100):
 def main(groups, out_path="ops_results.json"):
     results = {
         "curves": {n: {"rbits": c[2], "qbits": c[3], "security": c[4]} for n, c in CURVES.items()},
-        "primitives": {}, "charm": {},
+        "primitives": {}, "charm": {}, "trials": TRIALS,
     }
     for name, group in groups.items():
         print(name, flush=True)
