@@ -334,6 +334,16 @@ class TestOpsTools(unittest.TestCase):
             m.make_keysize_chart(rows, out)
             self.assertTrue(out.exists())
 
+    def test_throughput_and_latency_charts_are_written(self):
+        import make_report_assets as m
+        base = {"enc_sd_ms": 0, "dec_sd_ms": 0, "overhead_bytes": 1, "keygen_setup_ms": 1}
+        rows = [dict(base, scheme=s, size_mib=mb, enc_ms=10.0 * mb, dec_ms=5.0 * mb, enc_mib_s=100.0, dec_mib_s=200.0)
+                for s in ("RSA-1024", "ElGamal-2048", "IBE-a_1536", "IBE-BN254") for mb in (1.0, 4.0)]
+        with tempfile.TemporaryDirectory() as d:
+            for name, fn in (("t.png", m.make_throughput_chart), ("l.png", m.make_latency_chart)):
+                fn(rows, Path(d) / name)
+                self.assertTrue((Path(d) / name).exists())
+
     def test_results_table_escapes_underscores_and_flags_missing_details(self):
         import make_report_assets as m
         row = {"scheme": "IBE-a_1024", "size_mib": 4.0, "enc_ms": 1.0, "enc_sd_ms": 0.1, "enc_mib_s": 4.0,
@@ -401,6 +411,8 @@ class TestGeneratedSections(unittest.TestCase):
             self.assertIn("Test CPU", sec5)
             self.assertIn("4, 16 and 64", sec5)
             self.assertIn("5 times", sec5)
+            sec71 = (Path(d) / "sec7_1_generated.tex").read_text()
+            self.assertIn("standard deviation over the 5 trials", sec71)
             numbers = (Path(d) / "numbers.tex").read_text()
             self.assertIn("\\renewcommand{\\OvIBEList}{", numbers)
             self.assertNotIn("todo", numbers)  # versions were known, so nothing is left to fill in

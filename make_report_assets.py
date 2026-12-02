@@ -59,66 +59,65 @@ def write_latex_table(rows: list[dict], out_path: Path, hardware: str | None = N
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def make_throughput_chart(rows: list[dict], out_path: Path) -> None:
+FAMILY_COLORS = {"RSA": "tab:blue", "ElGamal": "tab:orange", "IBE": "tab:green"}
+LEVEL_STYLES = {80: ":", 112: "--", 128: "-"}
+LEVEL_MARKERS = {80: "o", 112: "s", 128: "^"}
+
+
+def line_style(scheme: str) -> dict:
+    """Colour = scheme family, line style and marker = security level, so the nine lines can be read at a glance."""
+    family, level = family_and_level(scheme)
+    return dict(color=FAMILY_COLORS.get(family, "tab:gray"), linestyle=LEVEL_STYLES.get(level, "-"),
+                marker=LEVEL_MARKERS.get(level, "o"))
+
+
+def scheme_list(rows: list[dict]) -> list[str]:
     schemes = []
     for r in rows:
         if r["scheme"] not in schemes:
             schemes.append(r["scheme"])
+    return schemes
 
-    fig, (ax_enc, ax_dec) = plt.subplots(1, 2, figsize=(11.0, 4.4), sharex=True)
-    for scheme in schemes:
+
+def make_throughput_chart(rows: list[dict], out_path: Path) -> None:
+    fig, (ax_enc, ax_dec) = plt.subplots(1, 2, figsize=(11.0, 4.6), sharex=True)
+    for scheme in scheme_list(rows):
         sub = sorted([r for r in rows if r["scheme"] == scheme], key=lambda x: x["size_mib"])
         xs = [r["size_mib"] for r in sub]
-        ax_enc.plot(xs, [r["enc_mib_s"] for r in sub], marker="o", label=scheme)
-        ax_dec.plot(xs, [r["dec_mib_s"] for r in sub], marker="s", label=scheme)
-
-    for ax in (ax_enc, ax_dec):
+        ax_enc.plot(xs, [r["enc_mib_s"] for r in sub], label=scheme, **line_style(scheme))
+        ax_dec.plot(xs, [r["dec_mib_s"] for r in sub], label=scheme, **line_style(scheme))
+    for ax, title in ((ax_enc, "Encryption Throughput"), (ax_dec, "Decryption Throughput")):
         ax.set_xscale("log", base=2)
         ax.set_yscale("log")
-    ax_enc.set_title("Encryption Throughput")
-    ax_enc.set_ylabel("Throughput (MiB/s)")
-    ax_enc.set_xlabel("Plaintext Size (MiB)")
-    ax_enc.grid(True, linestyle="--", alpha=0.5)
-
-    ax_dec.set_title("Decryption Throughput")
-    ax_dec.set_xlabel("Plaintext Size (MiB)")
-    ax_dec.grid(True, linestyle="--", alpha=0.5)
-    ax_dec.legend(loc="best", fontsize=8.5)
-
-    fig.tight_layout()
+        ax.set_title(title)
+        ax.set_xlabel("Plaintext Size (MiB)")
+        ax.grid(True, linestyle="--", alpha=0.5)
+    ax_enc.set_ylabel("Throughput (MiB/s, log scale)")
+    handles, labels = ax_dec.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="center right", fontsize=8.5, title="Scheme and key size")
+    fig.tight_layout(rect=(0, 0, 0.86, 1))
     fig.savefig(out_path, dpi=220)
     plt.close(fig)
 
 
-def make_latency_overhead_chart(rows: list[dict], out_path: Path) -> None:
-    schemes = []
-    for r in rows:
-        if r["scheme"] not in schemes:
-            schemes.append(r["scheme"])
-
-    fig, (ax_lat, ax_ovh) = plt.subplots(1, 2, figsize=(11.0, 4.4), sharex=True)
-    for scheme in schemes:
+def make_latency_chart(rows: list[dict], out_path: Path) -> None:
+    """Mean encryption and decryption time against file size."""
+    fig, (ax_enc, ax_dec) = plt.subplots(1, 2, figsize=(11.0, 4.6), sharex=True, sharey=True)
+    for scheme in scheme_list(rows):
         sub = sorted([r for r in rows if r["scheme"] == scheme], key=lambda x: x["size_mib"])
         xs = [r["size_mib"] for r in sub]
-        ax_lat.plot(xs, [r["enc_ms"] for r in sub], marker="o", label=scheme)
-        ax_ovh.plot(xs, [r["overhead_bytes"] / (1024 * 1024) for r in sub], marker="^", label=scheme)
-
-    for ax in (ax_lat, ax_ovh):
+        ax_enc.plot(xs, [r["enc_ms"] for r in sub], label=scheme, **line_style(scheme))
+        ax_dec.plot(xs, [r["dec_ms"] for r in sub], label=scheme, **line_style(scheme))
+    for ax, title in ((ax_enc, "Mean Encryption Time"), (ax_dec, "Mean Decryption Time")):
         ax.set_xscale("log", base=2)
-    ax_lat.set_yscale("log")
-    ax_lat.set_title("Mean Encryption Time (Log Scale)")
-    ax_lat.set_ylabel("Time (ms)")
-    ax_lat.set_xlabel("Plaintext Size (MiB)")
-    ax_lat.grid(True, linestyle="--", alpha=0.5)
-
-    ax_ovh.set_yscale("log")
-    ax_ovh.set_title("Ciphertext Overhead (Log Scale)")
-    ax_ovh.set_ylabel("Overhead (MiB)")
-    ax_ovh.set_xlabel("Plaintext Size (MiB)")
-    ax_ovh.grid(True, linestyle="--", alpha=0.5)
-    ax_ovh.legend(loc="best", fontsize=8.5)
-
-    fig.tight_layout()
+        ax.set_yscale("log")
+        ax.set_title(title)
+        ax.set_xlabel("Plaintext Size (MiB)")
+        ax.grid(True, linestyle="--", alpha=0.5)
+    ax_enc.set_ylabel("Time (ms, log scale)")
+    handles, labels = ax_dec.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="center right", fontsize=8.5, title="Scheme and key size")
+    fig.tight_layout(rect=(0, 0, 0.86, 1))
     fig.savefig(out_path, dpi=220)
     plt.close(fig)
 
@@ -158,8 +157,9 @@ def make_keysize_chart(rows: list[dict], out_path: Path) -> None:
             ax.set_ylabel(f"{name} time (s)")
             ax.set_title(f"{family}: {name.lower()}", fontsize=10)
             ax.grid(True, linestyle="--", alpha=0.5)
-            ax.legend(title="File size (MiB)", fontsize=7)
-    fig.tight_layout()
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=8, title="File size (MiB)")
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(out_path, dpi=220)
     plt.close(fig)
 
@@ -179,9 +179,9 @@ def main() -> None:
     fig_dir.mkdir(parents=True, exist_ok=True)
     write_latex_table(rows, Path("report_tables.tex"), a.hardware, a.trials)
     make_throughput_chart(rows, fig_dir / "throughput_panels.png")
-    make_latency_overhead_chart(rows, fig_dir / "latency_overhead_panels.png")
+    make_latency_chart(rows, fig_dir / "latency_panels.png")
     make_keysize_chart(rows, fig_dir / "keysize_panels.png")
-    print("Generated report_tables.tex and figures/{throughput,latency_overhead,keysize}_panels.png")
+    print("Generated report_tables.tex and figures/{throughput,latency,keysize}_panels.png")
 
 
 if __name__ == "__main__":

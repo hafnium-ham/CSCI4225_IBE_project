@@ -115,7 +115,7 @@ def ratio_sentence(data, level, sizes):
     return f"At the {level}-bit level IBE took, relative to RSA-OAEP, " + " and ".join(parts) + "."
 
 
-def section71(data, sizes):
+def section71(data, sizes, trials=1, ram_gib=None):
     smin, smax = sizes[0], sizes[-1]
     levels = (80, 112, 128)
     out = []
@@ -157,16 +157,25 @@ def section71(data, sizes):
 
     # growth with size
     s1, s2 = sizes[-2], sizes[-1]
-    sents = []
+    sents, all_slopes = [], []
     for op, label in (("enc_ms", "encryption"), ("dec_ms", "decryption")):
         per = []
         for fam, name in FAMILIES:
             slopes = [math.log(get(data, fam, l, s2, op) / get(data, fam, l, s1, op)) / math.log(s2 / s1)
                       for l in levels_of(data, fam)]
+            all_slopes += slopes
             per.append(f"{name} {min(slopes):.2f} to {max(slopes):.2f}")
         sents.append(f"{label}: " + "; ".join(per))
     out.append(f"Between {size(s1)} and {size(s2)}~MiB the log-log slope of time against file size (1.0 would be exactly linear) was, "
-               + " / ".join(sents) + ", over the key sizes measured.\n")
+               + " / ".join(sents) + ", over the key sizes measured.")
+    if sorted(all_slopes)[len(all_slopes) // 2] > 1.15:
+        ram = f" on a machine with {ram_gib}~GiB of RAM" if isinstance(ram_gib, (int, float)) else ""
+        above = sum(1 for x in all_slopes if x > 1.0)
+        out.append(f"Slopes above 1.0 mean that throughput fell between these two sizes; this happened for {above} of {len(all_slopes)} "
+                   f"scheme, key-size and direction combinations. The plaintext, ciphertext and "
+                   f"decrypted files of the largest size exist on disk at the same time ({3 * s2 / 1024:g}~GiB){ram}, so file-cache and disk "
+                   "effects are a likely contributor; we did not test this.")
+    out.append("")
 
     # spread between schemes at the largest size
     spreads = {}
@@ -180,6 +189,16 @@ def section71(data, sizes):
                "we did not time them separately."
                if biggest <= 30 else "We have not isolated the cause of the remaining difference between the schemes.")
     out.append(f"At {size(smax)}~MiB the fastest and slowest scheme differ in throughput by: " + "; ".join(parts) + f". {verdict}\n")
+
+    # variability at the largest size
+    if trials > 1:
+        cv = {}
+        for op, sd, label in (("enc_ms", "enc_sd_ms", "encryption"), ("dec_ms", "dec_sd_ms", "decryption")):
+            vals = [data[k][smax][sd] / data[k][smax][op] * 100 for k in data]
+            cv[label] = (min(vals), max(vals))
+        out.append(f"At {size(smax)}~MiB the standard deviation over the {trials} trials was {cv['encryption'][0]:.0f}\\% to {cv['encryption'][1]:.0f}\\% "
+                   f"of the mean for encryption and {cv['decryption'][0]:.0f}\\% to {cv['decryption'][1]:.0f}\\% for decryption, so differences "
+                   "between schemes of that size cannot be interpreted.\n")
 
     # overhead
     sents, constant = [], True
@@ -334,7 +353,7 @@ def main():
     data, sizes = load_data(cfg)
 
     Path("sec5_generated.tex").write_text(section5(plat, cfg, sizes))
-    Path("sec7_1_generated.tex").write_text(section71(data, sizes))
+    Path("sec7_1_generated.tex").write_text(section71(data, sizes, cfg["trials"], plat.get("ram_gib")))
     Path("sec7_2_generated.tex").write_text(section72(data, sizes))
     Path("appendix_commands.tex").write_text(commands_block(cfg))
     m = numbers(data, sizes, ops, prof, plat)
