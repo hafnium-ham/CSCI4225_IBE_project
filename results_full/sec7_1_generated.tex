@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Mean time in milliseconds to encrypt and decrypt the smallest and largest file at each security level (R = RSA-OAEP, E = ElGamal, I = IBE).}
+\label{tab:headline}
+\begin{tabular}{rrrrrrrr}
+\toprule
+Level (bits) & Size (MiB) & Enc R & Enc E & Enc I & Dec R & Dec E & Dec I \\
+\midrule
+80 & 4 & 3.4 & 16.2 & 7.2 & 3.1 & 9.4 & 5.8 \\
+80 & 4096 & 4,152 & 3,773 & 4,038 & 7,999 & 7,042 & 6,709 \\
+112 & 4 & 3.0 & 95.9 & 18.5 & 2.9 & 49.2 & 8.2 \\
+112 & 4096 & 3,970 & 4,092 & 4,576 & 5,018 & 5,532 & 5,017 \\
+128 & 4 & 3.0 & 302 & 40.4 & 4.2 & 153 & 14.6 \\
+128 & 4096 & 3,979 & 3,998 & 3,912 & 5,032 & 4,778 & 4,926 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the largest file (4096~MiB), at 80 bits encryption ran at 986, 1,086 and 1,014~MiB/s and decryption at 512, 582 and 610~MiB/s for RSA-OAEP, ElGamal and IBE respectively; at 112 bits encryption ran at 1,032, 1,001 and 895~MiB/s and decryption at 816, 740 and 816~MiB/s for RSA-OAEP, ElGamal and IBE respectively; at 128 bits encryption ran at 1,029, 1,024 and 1,047~MiB/s and decryption at 814, 857 and 832~MiB/s for RSA-OAEP, ElGamal and IBE respectively.
+
+At the smallest file (4~MiB) the encryption times were 80 bits: 3.4~ms, 16.2~ms and 7.2~ms for RSA-OAEP, ElGamal and IBE; 112 bits: 3.0~ms, 95.9~ms and 18.5~ms for RSA-OAEP, ElGamal and IBE; 128 bits: 3.0~ms, 302~ms and 40.4~ms for RSA-OAEP, ElGamal and IBE. The bulk cipher and file format are the same for all three schemes, so the differences at this size come from the public-key step (and measurement noise).
+
+At the 80-bit level IBE took, relative to RSA-OAEP, encryption 2.15$\times$ at 4~MiB and 0.97$\times$ at 4096~MiB and decryption 1.89$\times$ at 4~MiB and 0.84$\times$ at 4096~MiB. At the 112-bit level IBE took, relative to RSA-OAEP, encryption 6.07$\times$ at 4~MiB and 1.15$\times$ at 4096~MiB and decryption 2.80$\times$ at 4~MiB and 1.00$\times$ at 4096~MiB. At the 128-bit level IBE took, relative to RSA-OAEP, encryption 13.39$\times$ at 4~MiB and 0.98$\times$ at 4096~MiB and decryption 3.46$\times$ at 4~MiB and 0.98$\times$ at 4096~MiB.
+
+Between 1024 and 4096~MiB the log-log slope of time against file size (1.0 would be exactly linear) was, encryption: RSA-OAEP 1.26 to 1.37; ElGamal 1.08 to 1.28; IBE 1.30 to 1.45 / decryption: RSA-OAEP 1.47 to 1.61; ElGamal 1.31 to 1.51; IBE 1.49 to 1.51, over the key sizes measured.
+
+At 4096~MiB the fastest and slowest scheme differ in throughput by: encryption 10\% at 80 bits, 15\% at 112 bits, 2\% at 128 bits; decryption 19\% at 80 bits, 10\% at 112 bits, 5\% at 128 bits. This is what one would expect if the shared AES-GCM streaming layer and disk I/O dominate at this size; we did not time them separately.
+
+The ciphertext overhead did not depend on the file size for any scheme: RSA-OAEP 164, 292, 420~bytes at 80, 112 and 128 bits; ElGamal 168, 296, 424~bytes at 80, 112 and 128 bits; IBE 202, 290, 374~bytes at 80, 112 and 128 bits. For IBE it grows with the size of the serialized group element $U$.

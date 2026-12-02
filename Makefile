@@ -1,4 +1,4 @@
-.PHONY: test bench bench-ops report
+.PHONY: test bench bench-ops report rehearsal run-all
 
 test:
 	python3 run_tests.py
@@ -15,3 +15,9 @@ bench-ops:
 report:
 	python3 make_report_assets.py
 	python3 make_ops_tables.py
+
+rehearsal:
+	python3 run_all.py --rehearsal
+
+run-all:
+	python3 run_all.py

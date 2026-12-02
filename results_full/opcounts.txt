@@ -1,0 +1,17 @@
+| algorithm | operations | SS512 predicted / measured (ms) | A1024 predicted / measured (ms) | A1536 predicted / measured (ms) |
+|---|---|---|---|---|
+| setup | 1 M1 | 0.8 / 2.3 | 2.7 / 6.2 | 5.0 / 10.6 |
+| extract | 1 H1 + 1 M1 | 2.6 / 2.9 | 13.0 / 13.2 | 30.5 / 30.7 |
+| encrypt | 1 H1 + 1 P + 1 M1 + 1 ET | 3.3 / 3.5 | 16.1 / 16.4 | 37.6 / 37.8 |
+| decrypt | 1 P + 1 M1 | 1.4 / 1.5 | 5.5 / 5.7 | 11.4 / 11.5 |
+
+Growth with key size (time ratio to the smallest curve, and the exponent k in time ~ qbits^k):
+  pairing  A1024: x4.6 (k=2.19), A1536: x10.6 (k=2.15)
+  g1_mul   A1024: x3.6 (k=1.84), A1536: x6.5 (k=1.70)
+  gt_exp   A1024: x3.6 (k=1.83), A1536: x7.0 (k=1.77)
+  hash_g1  A1024: x5.5 (k=2.46), A1536: x13.7 (k=2.38)
+
+Encrypting n bytes without a hybrid (one IBE ciphertext per 32-byte block):
+  SS512  1 GiB = 33554432 blocks: encrypt ~7.9 h, decrypt ~12.9 h (hybrid: constant, ~3 ms)
+  A1024  1 GiB = 33554432 blocks: encrypt ~28.3 h, decrypt ~51.6 h (hybrid: constant, ~16 ms)
+  A1536  1 GiB = 33554432 blocks: encrypt ~51.7 h, decrypt ~106.5 h (hybrid: constant, ~38 ms)

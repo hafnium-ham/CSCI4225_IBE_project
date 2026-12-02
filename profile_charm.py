@@ -2,6 +2,7 @@
 Prints a profile of encrypt and decrypt for both, then times two optimizations."""
 import ast
 import cProfile
+import json
 import os
 import sys
 import pstats
@@ -25,7 +26,21 @@ def profile(name, fn):
         fn()
     prof.disable()
     print("\n=== %s (%d calls) ===" % (name, N))
-    pstats.Stats(prof).sort_stats("tottime").print_stats(6)
+    stats = pstats.Stats(prof)
+    stats.sort_stats("tottime").print_stats(6)
+    by_name = {}
+    for (_, _, func), (_, _, tottime, _, _) in stats.stats.items():
+        by_name[func] = by_name.get(func, 0.0) + tottime
+    return {"total_s": stats.total_tt, "by_name": by_name}
+
+
+def summarize(p, own):
+    """Per-call time (ms) and where it went, as fractions of the profiled time."""
+    total = p["total_s"]
+    pick = lambda suffix: sum(t for f, t in p["by_name"].items() if f.endswith(suffix))
+    helpers = sum(p["by_name"].get(f, 0.0) for f in ("_xor_bytes", "<genexpr>", "_xof")) + pick("posix.urandom>")
+    return {"ms_per_call": total / N * 1e3, "hash": pick("pairing.H>") / total, "pair": pick("pairing.pair>") / total,
+            "own": p["by_name"].get(own, 0.0) / total, "python_helpers": helpers / total}
 
 
 def main():
@@ -40,14 +55,16 @@ def main():
     ct = ours.encrypt(pk, ID, msg)
     cct = charm.encrypt(cpk, ID, msg)
 
-    profile("ours encrypt", lambda: ours.encrypt(pk, ID, msg))
-    profile("charm encrypt", lambda: charm.encrypt(cpk, ID, msg))
-    profile("ours decrypt", lambda: ours.decrypt(pk, sk, ct))
-    profile("charm decrypt", lambda: charm.decrypt(cpk, csk, cct))
+    out = {"calls": N}
+    out["ours_encrypt"] = summarize(profile("ours encrypt", lambda: ours.encrypt(pk, ID, msg)), "encrypt")
+    out["charm_encrypt"] = summarize(profile("charm encrypt", lambda: charm.encrypt(cpk, ID, msg)), "encrypt")
+    out["ours_decrypt"] = summarize(profile("ours decrypt", lambda: ours.decrypt(pk, sk, ct)), "decrypt")
+    out["charm_decrypt"] = summarize(profile("charm decrypt", lambda: charm.decrypt(cpk, csk, cct)), "decrypt")
 
     # Experiment 1: Charm's decrypt also checks that U is in the group.
     U = ct["U"]
-    print("\ngroup.ismember(U): %.3f ms" % (time_it(lambda: group.ismember(U), 300) * 1e3))
+    out["ismember_ms"] = time_it(lambda: group.ismember(U), 300) * 1e3
+    print("\ngroup.ismember(U): %.3f ms" % out["ismember_ms"])
 
     # Experiment 2: encrypt to the same identity many times. Q_id and g_id only depend
     # on the identity, so compute them once. Also try Charm's fixed-base tables (initPP).
@@ -65,6 +82,7 @@ def main():
     P.initPP()
     g_id.initPP()
     t_pp = time_it(encrypt_cached, 300)
+    out.update(enc_plain_ms=t_plain * 1e3, enc_cached_ms=t_cached * 1e3, enc_pp_ms=t_pp * 1e3)
     print("\nencrypt, no tricks:                 %.3f ms" % (t_plain * 1e3))
     print("encrypt, Q_id and g_id cached:      %.3f ms" % (t_cached * 1e3))
     print("encrypt, cached + initPP tables:    %.3f ms" % (t_pp * 1e3))
@@ -75,9 +93,14 @@ def main():
     x, y = (int(v) for v in ast.literal_eval(str(P)))
     k = int(a)
     assert affine_mul(k, (x, y), q) == jacobian_mul(k, (x, y), q) == tuple(int(v) for v in ast.literal_eval(str(a * P)))
-    print("\nG1 scalar mult, plain Python affine:   %.3f ms" % (time_it(lambda: affine_mul(k, (x, y), q), 100) * 1e3))
-    print("G1 scalar mult, plain Python Jacobian: %.3f ms" % (time_it(lambda: jacobian_mul(k, (x, y), q), 100) * 1e3))
-    print("G1 scalar mult, Charm (PBC):           %.3f ms" % (time_it(lambda: a * P, 100) * 1e3))
+    out["ec_affine_ms"] = time_it(lambda: affine_mul(k, (x, y), q), 100) * 1e3
+    out["ec_jacobian_ms"] = time_it(lambda: jacobian_mul(k, (x, y), q), 100) * 1e3
+    out["ec_pbc_ms"] = time_it(lambda: a * P, 100) * 1e3
+    print("\nG1 scalar mult, plain Python affine:   %.3f ms" % out["ec_affine_ms"])
+    print("G1 scalar mult, plain Python Jacobian: %.3f ms" % out["ec_jacobian_ms"])
+    print("G1 scalar mult, Charm (PBC):           %.3f ms" % out["ec_pbc_ms"])
+    with open("profile.json", "w") as f:
+        json.dump(out, f, indent=2)
 
 
 if __name__ == "__main__":

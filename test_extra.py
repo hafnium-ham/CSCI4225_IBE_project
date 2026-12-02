@@ -346,5 +346,73 @@ class TestOpsTools(unittest.TestCase):
         self.assertIn("\\todo{hardware}", text)  # shows red in the draft, stops the final build
 
 
+class TestGeneratedSections(unittest.TestCase):
+    """make_sections.py must build the report text from data alone, and refuse incomplete data."""
+
+    SIZES = [4.0, 16.0, 64.0]
+    LEVEL_SCHEMES = {80: ("RSA-1024", "ElGamal-1024", "IBE-SS512"), 112: ("RSA-2048", "ElGamal-2048", "IBE-a_1024"),
+                     128: ("RSA-3072", "ElGamal-3072", "IBE-a_1536")}
+
+    def make_run(self, d, drop=None):
+        import json
+        header = "scheme,size_mib,keygen_setup_ms,enc_ms,enc_sd_ms,enc_mib_s,dec_ms,dec_sd_ms,dec_mib_s,overhead_bytes\n"
+        for name, level in (("r80.csv", 80), ("r112.csv", 112), ("r128.csv", 128)):
+            lines = [header]
+            for k, scheme in enumerate(self.LEVEL_SCHEMES[level]):
+                if scheme == drop:
+                    continue
+                for mb in self.SIZES:
+                    ms = 5.0 + mb * (1 + k) / 4 + level / 10
+                    lines.append(f"{scheme},{mb},1,{ms},0.1,{mb / ms * 1000},{ms / 2},0.1,{mb / ms * 2000},{200 + 100 * k + level}\n")
+            (Path(d) / name).write_text("".join(lines))
+        prim = {"pairing": 1e-3, "g1_mul": 1e-3, "gt_exp": 1e-4, "hash_g1": 2e-3}
+        curves = {"SS512": (160, 512, 80), "A1024": (224, 1024, 112), "A1536": (256, 1536, 128)}
+        ops = {"curves": {c: {"rbits": r, "qbits": q, "security": s} for c, (r, q, s) in curves.items()}, "trials": 100,
+               "primitives": {c: {k: v * (i + 1) ** 2 for k, v in prim.items()} for i, c in enumerate(curves)},
+               "charm": {c: {op: {"ours_s": 2e-3 * (i + 1), "charm_s": 2.2e-3 * (i + 1)} for op in ("setup", "extract", "encrypt", "decrypt")}
+                         for i, c in enumerate(curves)}}
+        part = lambda ms: {"ms_per_call": ms, "hash": 0.5, "pair": 0.2, "own": 0.29, "python_helpers": 0.005}
+        prof = {"ours_encrypt": part(3.0), "charm_encrypt": part(3.1), "ours_decrypt": part(1.5), "charm_decrypt": part(1.5),
+                "ismember_ms": 0.7, "enc_plain_ms": 3.0, "enc_cached_ms": 1.0, "enc_pp_ms": 0.9,
+                "ec_affine_ms": 12.0, "ec_jacobian_ms": 6.0, "ec_pbc_ms": 0.8}
+        plat = {"cpu": "Test CPU", "logical_cores": "8", "ram_gib": 16, "os": "TestOS 1", "python": "3.13.0", "charm_version": "0.62",
+                "cryptography_version": "46.0", "charm_bf_decrypt_checks_membership": False}
+        cfg = {"sizes": self.SIZES, "trials": 5, "commands": ["python3 bench.py --sizes 4,16,64"], "caffeinate": True,
+               "elgamal_levels": [80, 112, 128]}
+        for name, obj in (("ops_results.json", ops), ("profile.json", prof), ("platform.json", plat), ("run_config.json", cfg)):
+            (Path(d) / name).write_text(json.dumps(obj))
+
+    def run_sections(self, d):
+        import make_sections
+        here = os.getcwd()
+        os.chdir(d)
+        try:
+            make_sections.main()
+        finally:
+            os.chdir(here)
+
+    def test_text_is_generated_from_the_data(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make_run(d)
+            self.run_sections(d)
+            for name in ("sec5_generated.tex", "sec7_1_generated.tex", "sec7_2_generated.tex", "numbers.tex", "appendix_commands.tex"):
+                self.assertTrue((Path(d) / name).read_text().strip(), name)
+            sec5 = (Path(d) / "sec5_generated.tex").read_text()
+            self.assertIn("Test CPU", sec5)
+            self.assertIn("4, 16 and 64", sec5)
+            self.assertIn("5 times", sec5)
+            numbers = (Path(d) / "numbers.tex").read_text()
+            self.assertIn("\\renewcommand{\\OvIBEList}{", numbers)
+            self.assertNotIn("todo", numbers)  # versions were known, so nothing is left to fill in
+            self.assertIn("does not check group membership", numbers)
+
+    def test_incomplete_data_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make_run(d, drop="IBE-a_1024")
+            with self.assertRaises(SystemExit) as ctx:
+                self.run_sections(d)
+            self.assertIn("IBE at 112 bits", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

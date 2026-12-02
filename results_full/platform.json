@@ -1,0 +1,13 @@
+{
+  "cpu": "Apple M3",
+  "logical_cores": "8",
+  "ram_gib": 16,
+  "os": "macOS 27.2.1",
+  "machine": "arm64",
+  "python": "3.13.18",
+  "charm_version": "0.62",
+  "cryptography_version": "50.0.2",
+  "matplotlib_version": "3.11.2",
+  "charm_bf_decrypt_checks_membership": false,
+  "date": "2026-12-01"
+}

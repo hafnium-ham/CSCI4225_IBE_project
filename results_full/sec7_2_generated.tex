@@ -1,0 +1,34 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Mean time in milliseconds against approximate security level for the smallest and largest file.}
+\label{tab:keysize}
+\begin{tabular}{llrrrr}
+\toprule
+Scheme & Op. & Size (MiB) & 80 bits & 112 bits & 128 bits \\
+\midrule
+RSA-OAEP & Enc & 4 & 3.4 & 3.0 & 3.0 \\
+RSA-OAEP & Enc & 4096 & 4,152 & 3,970 & 3,979 \\
+RSA-OAEP & Dec & 4 & 3.1 & 2.9 & 4.2 \\
+RSA-OAEP & Dec & 4096 & 7,999 & 5,018 & 5,032 \\
+ElGamal & Enc & 4 & 16.2 & 95.9 & 302 \\
+ElGamal & Enc & 4096 & 3,773 & 4,092 & 3,998 \\
+ElGamal & Dec & 4 & 9.4 & 49.2 & 153 \\
+ElGamal & Dec & 4096 & 7,042 & 5,532 & 4,778 \\
+IBE & Enc & 4 & 7.2 & 18.5 & 40.4 \\
+IBE & Enc & 4096 & 4,038 & 4,576 & 3,912 \\
+IBE & Dec & 4 & 5.8 & 8.2 & 14.6 \\
+IBE & Dec & 4096 & 6,709 & 5,017 & 4,926 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For encryption, the time changed with key size by a factor of: RSA-OAEP 0.90 at 4~MiB and 0.96 at 4096~MiB (from 80 to 128 bits); ElGamal 18.65 at 4~MiB and 1.06 at 4096~MiB (from 80 to 128 bits); IBE 5.58 at 4~MiB and 0.97 at 4096~MiB (from 80 to 128 bits).
+
+For decryption, the time changed with key size by a factor of: RSA-OAEP 1.37 at 4~MiB and 0.63 at 4096~MiB (from 80 to 128 bits); ElGamal 16.31 at 4~MiB and 0.68 at 4096~MiB (from 80 to 128 bits); IBE 2.51 at 4~MiB and 0.73 at 4096~MiB (from 80 to 128 bits).
+
+At 4~MiB the largest growth in encryption time with key size was for ElGamal (18.65$\times$); at 4096~MiB it was for ElGamal (1.06$\times$).
+
+For ElGamal and IBE the key size mattered at least 1.5 times more for the smallest file than for the largest, which is consistent with a key-size-dependent public-key step that is a fixed cost per file while the bulk cipher scales with the file size.
+
+The primitive costs behind these trends are in Table~\ref{tab:growth}.

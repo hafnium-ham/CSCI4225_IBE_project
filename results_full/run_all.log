@@ -1,0 +1,283 @@
+Output folder: /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/results_full
+Sizes (MiB): 4,16,64,256,1024,4096   trials: 5   free disk in tmp: 102 GiB
+Machine: Apple M3, 8 logical cores, 16 GiB RAM, macOS 27.2.1
+The full run can take a long time; the 3072-bit ElGamal safe-prime search is the least predictable part (use --no-elgamal-3072 to skip it).
+
+[1/12] unit tests (python3 run_tests.py)
+    [paramgen] Sampling 2048-bit safe prime (this can take 5-60s)...
+    test_elgamal_file (test_all.Tests.test_elgamal_file) ... ok
+    test_elgamal_file_tampered (test_all.Tests.test_elgamal_file_tampered) ... ok
+    test_elgamal_file_wrong_key (test_all.Tests.test_elgamal_file_wrong_key) ... ok
+    test_ibe_file (test_all.Tests.test_ibe_file) ... ok
+    test_ibe_file_tampered (test_all.Tests.test_ibe_file_tampered) ... ok
+    test_ibe_file_wrong_key (test_all.Tests.test_ibe_file_wrong_key) ... ok
+    test_roundtrip (test_all.Tests.test_roundtrip) ... ok
+    test_rsa_file (test_all.Tests.test_rsa_file) ... ok
+    test_rsa_file_tampered (test_all.Tests.test_rsa_file_tampered) ... ok
+    test_rsa_file_wrong_key (test_all.Tests.test_rsa_file_wrong_key) ... ok
+    test_tampered_ciphertext (test_all.Tests.test_tampered_ciphertext) ... ok
+    test_wrong_identity (test_all.Tests.test_wrong_identity) ... ok
+    test_basic_has_no_integrity_check (test_extra.TestBasicAndFullIdent.test_basic_has_no_integrity_check)
+    BasicIdent is malleable: flipping a bit of V flips the same bit of the message. ... ok
+    test_basic_roundtrip (test_extra.TestBasicAndFullIdent.test_basic_roundtrip) ... ok
+    test_encryption_is_randomized (test_extra.TestBasicAndFullIdent.test_encryption_is_randomized) ... ok
+    test_extract_is_deterministic_and_identity_specific (test_extra.TestBasicAndFullIdent.test_extract_is_deterministic_and_identity_specific) ... ok
+    test_full_rejects_changed_V_or_W (test_extra.TestBasicAndFullIdent.test_full_rejects_changed_V_or_W) ... ok
+    test_full_rejects_garbage_input (test_extra.TestBasicAndFullIdent.test_full_rejects_garbage_input) ... ok
+    test_identity_is_case_sensitive (test_extra.TestBasicAndFullIdent.test_identity_is_case_sensitive) ... ok
+    test_message_starting_with_zero_byte (test_extra.TestBasicAndFullIdent.test_message_starting_with_zero_byte)
+    Charm's own IBE_BonehFranklin fails on these; ours works on bytes. ... ok
+    test_all_schemes_use_their_own_keys (test_extra.TestBenchmarkCode.test_all_schemes_use_their_own_keys)
+    Regression: RSA and ElGamal used to share variable names and ended up with the wrong keys. ... [paramgen] Sampling 1024-bit safe prime (this can take 5-60s)...
+    [RSA-1024      ]     0.0 MiB | Enc      0.61 ms (    32.8 MiB/s) | Dec      0.53 ms (    37.4 MiB/s) | +164 B
+    [ElGamal-1024  ]     0.0 MiB | Enc     14.11 ms (     1.4 MiB/s) | Dec      7.00 ms (     2.9 MiB/s) | +168 B
+    [IBE-SS512     ]     0.0 MiB | Enc      4.35 ms (     4.6 MiB/s) | Dec      1.91 ms (    10.5 MiB/s) | +202 B
+    ok
+    test_benchmark_notices_a_wrong_decryption (test_extra.TestBenchmarkCode.test_benchmark_notices_a_wrong_decryption) ... ok
+    test_csv_is_sorted_and_complete (test_extra.TestBenchmarkCode.test_csv_is_sorted_and_complete) ... ok
+    test_ibe_row_is_a_real_roundtrip (test_extra.TestBenchmarkCode.test_ibe_row_is_a_real_roundtrip)
+    Regression for the benchmark bug: IBE must go through filecrypt and decrypt correctly. ... [IBE-SS512     ]     0.2 MiB | Enc      4.27 ms (    58.5 MiB/s) | Dec      2.05 ms (   121.7 MiB/s) | +202 B
+    ok
+    test_param_file_curve_survives_cleanup (test_extra.TestBenchmarkCode.test_param_file_curve_survives_cleanup)
+    Regression: a .param group used to segfault when the benchmark released it. ... [IBE-a_1024    ]     0.1 MiB | Enc     17.41 ms (     2.9 MiB/s) | Dec      6.42 ms (     7.8 MiB/s) | +290 B
+    ok
+    test_bad_c1_is_rejected (test_extra.TestElGamalInput.test_bad_c1_is_rejected) ... ok
+    test_changed_header_is_rejected (test_extra.TestFileFormat.test_changed_header_is_rejected)
+    The wrapped key is bound into the GCM tag, so changing it must fail. ... ok
+    test_ibe_empty_file (test_extra.TestFileFormat.test_ibe_empty_file) ... ok
+    test_ibe_overhead_is_small_and_constant (test_extra.TestFileFormat.test_ibe_overhead_is_small_and_constant)
+    Regression: the old benchmark wrote str(dict) and got 2.9x expansion. ... ok
+    test_same_file_encrypts_differently_each_time (test_extra.TestFileFormat.test_same_file_encrypts_differently_each_time) ... ok
+    test_sizes_around_the_chunk_boundary (test_extra.TestFileFormat.test_sizes_around_the_chunk_boundary) ... ok
+    test_truncated_files_are_rejected (test_extra.TestFileFormat.test_truncated_files_are_rejected) ... ok
+    test_wrong_ibe_key_writes_no_output (test_extra.TestFileFormat.test_wrong_ibe_key_writes_no_output) ... ok
+    test_wrong_scheme_is_rejected (test_extra.TestFileFormat.test_wrong_scheme_is_rejected) ... ok
+    test_incomplete_data_is_refused (test_extra.TestGeneratedSections.test_incomplete_data_is_refused) ... ok
+    test_text_is_generated_from_the_data (test_extra.TestGeneratedSections.test_text_is_generated_from_the_data) ... ok
+    test_ops_tables_are_generated_from_the_json (test_extra.TestOpsTools.test_ops_tables_are_generated_from_the_json) ... ok
+    test_plot_ops_writes_both_figures (test_extra.TestOpsTools.test_plot_ops_writes_both_figures) ... ok
+    test_predict_adds_up (test_extra.TestOpsTools.test_predict_adds_up) ... ok
+    test_primitives_are_positive (test_extra.TestOpsTools.test_primitives_are_positive) ... ok
+    test_pure_python_multiplication_matches_charm (test_extra.TestOpsTools.test_pure_python_multiplication_matches_charm) ... ok
+    test_report_assets_drop_duplicate_rows (test_extra.TestOpsTools.test_report_assets_drop_duplicate_rows) ... ok
+    test_results_table_escapes_underscores_and_flags_missing_details (test_extra.TestOpsTools.test_results_table_escapes_underscores_and_flags_missing_details) ... ok
+    test_security_levels_and_keysize_chart (test_extra.TestOpsTools.test_security_levels_and_keysize_chart) ... ok
+    test_bn254_asymmetric (test_extra.TestOtherCurves.test_bn254_asymmetric) ... ok
+    test_type_a_1024 (test_extra.TestOtherCurves.test_type_a_1024) ... ok
+    
+    ----------------------------------------------------------------------
+    Ran 46 tests in 18.954s
+    
+    OK
+    wrote sec5_generated.tex sec7_1_generated.tex sec7_2_generated.tex appendix_commands.tex numbers.tex
+    done in 19 s
+
+[2/12] record platform
+    {
+      "cpu": "Apple M3",
+      "logical_cores": "8",
+      "ram_gib": 16,
+      "os": "macOS 27.2.1",
+      "machine": "arm64",
+      "python": "3.13.18",
+      "charm_version": "0.62",
+      "cryptography_version": "50.0.2",
+      "matplotlib_version": "3.11.2",
+      "charm_bf_decrypt_checks_membership": false,
+      "date": "2026-12-01"
+    }
+    done in 0 s
+
+[3/12] file benchmark, 1024-bit RSA/ElGamal vs SS512 -> r80.csv
+    [paramgen] Sampling 1024-bit safe prime (this can take 5-60s)...
+    [RSA-1024      ]     4.0 MiB | Enc      3.36 ms (  1191.8 MiB/s) | Dec      3.08 ms (  1298.3 MiB/s) | +164 B
+    [ElGamal-1024  ]     4.0 MiB | Enc     16.22 ms (   246.7 MiB/s) | Dec      9.35 ms (   427.6 MiB/s) | +168 B
+    [IBE-SS512     ]     4.0 MiB | Enc      7.23 ms (   553.1 MiB/s) | Dec      5.81 ms (   687.9 MiB/s) | +202 B
+    [RSA-1024      ]    16.0 MiB | Enc     15.19 ms (  1053.0 MiB/s) | Dec     11.92 ms (  1341.8 MiB/s) | +164 B
+    [ElGamal-1024  ]    16.0 MiB | Enc     34.00 ms (   470.6 MiB/s) | Dec     23.80 ms (   672.2 MiB/s) | +168 B
+    [IBE-SS512     ]    16.0 MiB | Enc     23.76 ms (   673.5 MiB/s) | Dec     19.17 ms (   834.7 MiB/s) | +202 B
+    [RSA-1024      ]    64.0 MiB | Enc     73.09 ms (   875.6 MiB/s) | Dec     54.41 ms (  1176.3 MiB/s) | +164 B
+    [ElGamal-1024  ]    64.0 MiB | Enc     50.26 ms (  1273.5 MiB/s) | Dec     66.33 ms (   964.8 MiB/s) | +168 B
+    [IBE-SS512     ]    64.0 MiB | Enc     40.37 ms (  1585.5 MiB/s) | Dec     47.67 ms (  1342.6 MiB/s) | +202 B
+    [RSA-1024      ]   256.0 MiB | Enc    218.81 ms (  1170.0 MiB/s) | Dec    241.54 ms (  1059.8 MiB/s) | +164 B
+    [ElGamal-1024  ]   256.0 MiB | Enc    230.31 ms (  1111.6 MiB/s) | Dec    181.25 ms (  1412.4 MiB/s) | +168 B
+    [IBE-SS512     ]   256.0 MiB | Enc    288.61 ms (   887.0 MiB/s) | Dec    497.23 ms (   514.9 MiB/s) | +202 B
+    [RSA-1024      ]  1024.0 MiB | Enc    726.81 ms (  1408.9 MiB/s) | Dec    863.18 ms (  1186.3 MiB/s) | +164 B
+    [ElGamal-1024  ]  1024.0 MiB | Enc    670.78 ms (  1526.6 MiB/s) | Dec   1126.66 ms (   908.9 MiB/s) | +168 B
+    [IBE-SS512     ]  1024.0 MiB | Enc    669.95 ms (  1528.5 MiB/s) | Dec    822.03 ms (  1245.7 MiB/s) | +202 B
+    [RSA-1024      ]  4096.0 MiB | Enc   4152.42 ms (   986.4 MiB/s) | Dec   7998.79 ms (   512.1 MiB/s) | +164 B
+    [ElGamal-1024  ]  4096.0 MiB | Enc   3772.71 ms (  1085.7 MiB/s) | Dec   7041.66 ms (   581.7 MiB/s) | +168 B
+    [IBE-SS512     ]  4096.0 MiB | Enc   4037.76 ms (  1014.4 MiB/s) | Dec   6709.23 ms (   610.5 MiB/s) | +202 B
+    
+    Saved r80.csv
+    done in 313 s
+
+[4/12] file benchmark, 2048-bit RSA/ElGamal vs a_1024 -> r112.csv
+    [paramgen] Sampling 2048-bit safe prime (this can take 5-60s)...
+    [RSA-2048      ]     4.0 MiB | Enc      3.05 ms (  1312.7 MiB/s) | Dec      2.94 ms (  1360.1 MiB/s) | +292 B
+    [ElGamal-2048  ]     4.0 MiB | Enc     95.88 ms (    41.7 MiB/s) | Dec     49.24 ms (    81.2 MiB/s) | +296 B
+    [IBE-a_1024    ]     4.0 MiB | Enc     18.49 ms (   216.3 MiB/s) | Dec      8.23 ms (   485.9 MiB/s) | +290 B
+    [RSA-2048      ]    16.0 MiB | Enc     17.56 ms (   910.9 MiB/s) | Dec     11.70 ms (  1367.2 MiB/s) | +292 B
+    [ElGamal-2048  ]    16.0 MiB | Enc    103.09 ms (   155.2 MiB/s) | Dec     56.09 ms (   285.2 MiB/s) | +296 B
+    [IBE-a_1024    ]    16.0 MiB | Enc     25.61 ms (   624.8 MiB/s) | Dec     14.77 ms (  1083.0 MiB/s) | +290 B
+    [RSA-2048      ]    64.0 MiB | Enc     36.44 ms (  1756.5 MiB/s) | Dec     39.01 ms (  1640.5 MiB/s) | +292 B
+    [ElGamal-2048  ]    64.0 MiB | Enc    128.88 ms (   496.6 MiB/s) | Dec     81.58 ms (   784.5 MiB/s) | +296 B
+    [IBE-a_1024    ]    64.0 MiB | Enc     51.13 ms (  1251.8 MiB/s) | Dec     40.57 ms (  1577.5 MiB/s) | +290 B
+    [RSA-2048      ]   256.0 MiB | Enc    140.47 ms (  1822.5 MiB/s) | Dec    142.29 ms (  1799.2 MiB/s) | +292 B
+    [ElGamal-2048  ]   256.0 MiB | Enc    237.50 ms (  1077.9 MiB/s) | Dec    190.25 ms (  1345.6 MiB/s) | +296 B
+    [IBE-a_1024    ]   256.0 MiB | Enc    158.07 ms (  1619.6 MiB/s) | Dec    148.24 ms (  1727.0 MiB/s) | +290 B
+    [RSA-2048      ]  1024.0 MiB | Enc    608.41 ms (  1683.1 MiB/s) | Dec    656.45 ms (  1559.9 MiB/s) | +292 B
+    [ElGamal-2048  ]  1024.0 MiB | Enc    693.39 ms (  1476.8 MiB/s) | Dec    677.63 ms (  1511.2 MiB/s) | +296 B
+    [IBE-a_1024    ]  1024.0 MiB | Enc    615.56 ms (  1663.5 MiB/s) | Dec    636.37 ms (  1609.1 MiB/s) | +290 B
+    [RSA-2048      ]  4096.0 MiB | Enc   3969.62 ms (  1031.8 MiB/s) | Dec   5017.52 ms (   816.3 MiB/s) | +292 B
+    [ElGamal-2048  ]  4096.0 MiB | Enc   4092.12 ms (  1001.0 MiB/s) | Dec   5532.42 ms (   740.4 MiB/s) | +296 B
+    [IBE-a_1024    ]  4096.0 MiB | Enc   4575.74 ms (   895.2 MiB/s) | Dec   5017.38 ms (   816.4 MiB/s) | +290 B
+    
+    Saved r112.csv
+    done in 282 s
+
+[5/12] file benchmark, 3072-bit RSA/ElGamal vs a_1536 -> r128.csv
+    [paramgen] Sampling 3072-bit safe prime (this can take 5-60s)...
+    [RSA-3072      ]     4.0 MiB | Enc      3.02 ms (  1326.3 MiB/s) | Dec      4.22 ms (   947.9 MiB/s) | +420 B
+    [ElGamal-3072  ]     4.0 MiB | Enc    302.44 ms (    13.2 MiB/s) | Dec    152.53 ms (    26.2 MiB/s) | +424 B
+    [IBE-a_1536    ]     4.0 MiB | Enc     40.38 ms (    99.0 MiB/s) | Dec     14.61 ms (   273.8 MiB/s) | +374 B
+    [RSA-3072      ]    16.0 MiB | Enc     10.21 ms (  1566.7 MiB/s) | Dec     11.07 ms (  1445.1 MiB/s) | +420 B
+    [ElGamal-3072  ]    16.0 MiB | Enc    310.44 ms (    51.5 MiB/s) | Dec    160.12 ms (    99.9 MiB/s) | +424 B
+    [IBE-a_1536    ]    16.0 MiB | Enc     47.61 ms (   336.1 MiB/s) | Dec     21.59 ms (   741.1 MiB/s) | +374 B
+    [RSA-3072      ]    64.0 MiB | Enc     36.05 ms (  1775.1 MiB/s) | Dec     39.90 ms (  1604.2 MiB/s) | +420 B
+    [ElGamal-3072  ]    64.0 MiB | Enc    334.84 ms (   191.1 MiB/s) | Dec    185.29 ms (   345.4 MiB/s) | +424 B
+    [IBE-a_1536    ]    64.0 MiB | Enc     73.08 ms (   875.7 MiB/s) | Dec     46.92 ms (  1364.1 MiB/s) | +374 B
+    [RSA-3072      ]   256.0 MiB | Enc    142.22 ms (  1800.0 MiB/s) | Dec    143.36 ms (  1785.7 MiB/s) | +420 B
+    [ElGamal-3072  ]   256.0 MiB | Enc    443.24 ms (   577.6 MiB/s) | Dec    305.42 ms (   838.2 MiB/s) | +424 B
+    [IBE-a_1536    ]   256.0 MiB | Enc    181.35 ms (  1411.6 MiB/s) | Dec    154.74 ms (  1654.4 MiB/s) | +374 B
+    [RSA-3072      ]  1024.0 MiB | Enc    594.61 ms (  1722.2 MiB/s) | Dec    648.23 ms (  1579.7 MiB/s) | +420 B
+    [ElGamal-3072  ]  1024.0 MiB | Enc    891.13 ms (  1149.1 MiB/s) | Dec    774.96 ms (  1321.4 MiB/s) | +424 B
+    [IBE-a_1536    ]  1024.0 MiB | Enc    634.48 ms (  1613.9 MiB/s) | Dec    622.44 ms (  1645.2 MiB/s) | +374 B
+    [RSA-3072      ]  4096.0 MiB | Enc   3979.15 ms (  1029.4 MiB/s) | Dec   5031.72 ms (   814.0 MiB/s) | +420 B
+    [ElGamal-3072  ]  4096.0 MiB | Enc   3998.27 ms (  1024.4 MiB/s) | Dec   4778.33 ms (   857.2 MiB/s) | +424 B
+    [IBE-a_1536    ]  4096.0 MiB | Enc   3911.77 ms (  1047.1 MiB/s) | Dec   4925.52 ms (   831.6 MiB/s) | +374 B
+    
+    Saved r128.csv
+    done in 784 s
+
+[6/12] operation costs and Charm comparison (bench_ops.py)
+    SS512
+    A1024
+    A1536
+    wrote ops_results.json
+    done in 35 s
+
+[7/12] figures for operation costs
+    done in 1 s
+
+[8/12] operation-count printout
+    | algorithm | operations | SS512 predicted / measured (ms) | A1024 predicted / measured (ms) | A1536 predicted / measured (ms) |
+    |---|---|---|---|---|
+    | setup | 1 M1 | 0.8 / 2.3 | 2.7 / 6.2 | 5.0 / 10.6 |
+    | extract | 1 H1 + 1 M1 | 2.6 / 2.9 | 13.0 / 13.2 | 30.5 / 30.7 |
+    | encrypt | 1 H1 + 1 P + 1 M1 + 1 ET | 3.3 / 3.5 | 16.1 / 16.4 | 37.6 / 37.8 |
+    | decrypt | 1 P + 1 M1 | 1.4 / 1.5 | 5.5 / 5.7 | 11.4 / 11.5 |
+    
+    Growth with key size (time ratio to the smallest curve, and the exponent k in time ~ qbits^k):
+      pairing  A1024: x4.6 (k=2.19), A1536: x10.6 (k=2.15)
+      g1_mul   A1024: x3.6 (k=1.84), A1536: x6.5 (k=1.70)
+      gt_exp   A1024: x3.6 (k=1.83), A1536: x7.0 (k=1.77)
+      hash_g1  A1024: x5.5 (k=2.46), A1536: x13.7 (k=2.38)
+    
+    Encrypting n bytes without a hybrid (one IBE ciphertext per 32-byte block):
+      SS512  1 GiB = 33554432 blocks: encrypt ~7.9 h, decrypt ~12.9 h (hybrid: constant, ~3 ms)
+      A1024  1 GiB = 33554432 blocks: encrypt ~28.3 h, decrypt ~51.6 h (hybrid: constant, ~16 ms)
+      A1536  1 GiB = 33554432 blocks: encrypt ~51.7 h, decrypt ~106.5 h (hybrid: constant, ~38 ms)
+    done in 0 s
+
+[9/12] operation tables
+    wrote tab_prims.tex, tab_charm.tex, tab_opcount.tex, tab_growth.tex, tab_nonhybrid.tex
+    done in 0 s
+
+[10/12] profile of ours vs Charm (profile_charm.py)
+    
+    === ours encrypt (300 calls) ===
+             31801 function calls in 1.067 seconds
+    
+       Ordered by: internal time
+       List reduced from 24 to 6 due to restriction <6>
+    
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+          600    0.571    0.001    0.571    0.001 {built-in method charm.core.math.pairing.H}
+          300    0.307    0.001    1.067    0.004 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:84(encrypt)
+          300    0.182    0.001    0.182    0.001 {built-in method charm.core.math.pairing.pair}
+          600    0.002    0.000    0.003    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:21(_xor_bytes)
+        19800    0.001    0.000    0.001    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:23(<genexpr>)
+          600    0.001    0.000    0.002    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:10(_xof)
+    
+    
+    
+    === charm encrypt (300 calls) ===
+             12601 function calls in 1.062 seconds
+    
+       Ordered by: internal time
+       List reduced from 26 to 6 due to restriction <6>
+    
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+         1200    0.565    0.000    0.565    0.000 {built-in method charm.core.math.pairing.H}
+          300    0.307    0.001    1.062    0.004 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/schemes/ibenc/ibenc_bf01.py:69(encrypt)
+          300    0.182    0.001    0.182    0.001 {built-in method charm.core.math.pairing.pair}
+          300    0.002    0.000    0.002    0.000 {built-in method charm.core.math.integer.randomBits}
+          600    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:14(hashToZn)
+          300    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:32(hashToZr)
+    
+    
+    
+    === ours decrypt (300 calls) ===
+             30001 function calls in 0.418 seconds
+    
+       Ordered by: internal time
+       List reduced from 21 to 6 due to restriction <6>
+    
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+          300    0.230    0.001    0.418    0.001 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:109(decrypt)
+          300    0.181    0.001    0.181    0.001 {built-in method charm.core.math.pairing.pair}
+          600    0.002    0.000    0.003    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:21(_xor_bytes)
+        19800    0.001    0.000    0.001    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:23(<genexpr>)
+          600    0.001    0.000    0.002    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:10(_xof)
+          300    0.000    0.000    0.000    0.000 {built-in method charm.core.math.pairing.H}
+    
+    
+    
+    === charm decrypt (300 calls) ===
+             11401 function calls in 0.418 seconds
+    
+       Ordered by: internal time
+       List reduced from 23 to 6 due to restriction <6>
+    
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+          300    0.231    0.001    0.418    0.001 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/schemes/ibenc/ibenc_bf01.py:92(decrypt)
+          300    0.181    0.001    0.181    0.001 {built-in method charm.core.math.pairing.pair}
+          600    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:14(hashToZn)
+          600    0.001    0.000    0.001    0.000 /opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/base64.py:575(encodebytes)
+          300    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:32(hashToZr)
+          900    0.001    0.000    0.001    0.000 {built-in method charm.core.math.pairing.H}
+    
+    
+    
+    group.ismember(U): 0.722 ms
+    
+    encrypt, no tricks:                 3.522 ms
+    encrypt, Q_id and g_id cached:      1.015 ms
+    encrypt, cached + initPP tables:    0.949 ms
+    
+    G1 scalar mult, plain Python affine:   13.751 ms
+    G1 scalar mult, plain Python Jacobian: 6.737 ms
+    G1 scalar mult, Charm (PBC):           0.783 ms
+    done in 7 s
+
+[11/12] results table and figures
+    Generated report_tables.tex and figures/{throughput,latency_overhead,keysize}_panels.png
+    done in 2 s
+
+[12/12] generate report text (Sections 5, 7.1, 7.2 and all quoted numbers)
+    wrote sec5_generated.tex sec7_1_generated.tex sec7_2_generated.tex appendix_commands.tex numbers.tex
+    done in 0 s
+
+All steps finished.
+Upload /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/results_full/overleaf_upload.zip contents to Overleaf next to main.tex, appendix.tex and mybib.bib.
