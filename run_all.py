@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Run the whole project end to end and prepare every generated piece of the report.
+"""Collect benchmark and profiling results.
 
-  python3 run_all.py               full run: sizes 4..4096 MiB, 5 trials, into results_full/
-  python3 run_all.py --rehearsal   small run (4 and 16 MiB, 1 trial) into results_rehearsal/, to check the pipeline first
+  python3 run_all.py               full benchmark run into results_full/
+  python3 run_all.py --rehearsal   small benchmark run into results_rehearsal/
 
-Options: --sizes 4,16,...  --trials N  --outdir DIR  --skip-tests  --no-elgamal-3072  --resume
---resume skips every step whose output file already exists in the output folder (use it to continue an interrupted run).
-Steps: tests, platform info, file benchmarks at 3 security levels, operation costs, profile, figures and tables,
-generated report text. It stops at the first failure and says which step failed."""
+Options: --sizes 4,16,...  --trials N  --outdir DIR  --skip-tests
+         --no-elgamal-3072  --resume
+
+Existing report files are not regenerated or modified.
+The report-building scripts remain available as separate manual utilities.
+"""
 import argparse
-import json
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 from pathlib import Path
 
 from collect_platform import collect, short
@@ -90,26 +90,23 @@ def main():
     try:
         import charm.toolbox.pairinggroup  # noqa: F401
         import cryptography  # noqa: F401
-        import matplotlib  # noqa: F401
     except ImportError as e:
-        sys.exit(f"Missing dependency ({e}). Activate the environment that has charm-crypto-framework, cryptography and matplotlib.")
+        sys.exit(f"Missing dependency ({e}). Activate the environment that has charm-crypto-framework and cryptography.")
 
     info = collect()
     hardware = short(info)
-    total = (0 if a.skip_tests else 1) + 1 + len(LEVELS) + 4 + 1 + 1 + 1
+    total = (0 if a.skip_tests else 1) + 1 + len(LEVELS) + 3
     r = Runner(outdir, total, a.resume)
-    started = time.strftime("%Y-%m-%d %H:%M:%S")
     r.say(f"Output folder: {outdir}\nSizes (MiB): {sizes}   trials: {trials}   free disk in tmp: {free_gib:.0f} GiB\nMachine: {hardware}")
     if not a.rehearsal:
         r.say("The full run can take a long time; the 3072-bit ElGamal safe-prime search is the least predictable part "
               "(use --no-elgamal-3072 to skip it).")
 
-    commands = []
     if not a.skip_tests:
         r.step("unit tests (python3 run_tests.py)", [PY, "run_tests.py"], cwd=HERE)
     r.step("record platform", [PY, HERE / "collect_platform.py", "--out", "platform.json"])
 
-    for csv_name, curve, curve_shown, bits in LEVELS:
+    for csv_name, curve, _curve_shown, bits in LEVELS:
         schemes = "rsa,ibe" if (bits == 3072 and no_elg3072) else "rsa,elgamal,ibe"
         args = ["--sizes", sizes, "--trials", str(trials), "--schemes", schemes, "--rsa-bits", str(bits)]
         if "elgamal" in schemes:
@@ -117,40 +114,15 @@ def main():
         args += ["--curve", curve, "--out-csv", csv_name]
         r.step(f"file benchmark, {bits}-bit RSA/ElGamal vs {Path(curve).stem} -> {csv_name}",
                [PY, "-W", "ignore", HERE / "bench.py"] + args, keep_awake=True, skip_if=csv_name)
-        shown = ["python3", "bench.py"] + [curve_shown if x == curve else x for x in args]
-        commands.append(" ".join(shown))
 
     r.step("operation costs and Charm comparison (bench_ops.py)", [PY, "-W", "ignore", HERE / "bench_ops.py"], keep_awake=True, skip_if="ops_results.json")
-    commands.append("python3 bench_ops.py")
-    r.step("figures for operation costs", [PY, HERE / "plot_ops.py"])
     r.step("operation-count printout", [PY, HERE / "opcounts.py"], tee="opcounts.txt")
-    r.step("operation tables", [PY, HERE / "make_ops_tables.py"])
     r.step("profile of ours vs Charm (profile_charm.py)", [PY, "-W", "ignore", HERE / "profile_charm.py"], tee="profile.txt", keep_awake=True, skip_if="profile.json")
-    commands.append("python3 profile_charm.py")
 
-    csvs = [c[0] for c in LEVELS]
-    r.step("results table and figures", [PY, HERE / "make_report_assets.py", *csvs, "--hardware", hardware, "--trials", str(trials)])
-    commands.append(f'python3 make_report_assets.py {" ".join(csvs)} --hardware "..." --trials {trials}')
-    commands.append("python3 make_ops_tables.py")
-
-    cfg = {"sizes": size_list, "trials": trials, "commands": commands, "caffeinate": bool(r.awake),
-           "elgamal_levels": [80, 112] if no_elg3072 else [80, 112, 128], "started": started,
-           "finished": time.strftime("%Y-%m-%d %H:%M:%S"), "rehearsal": a.rehearsal}
-    (outdir / "run_config.json").write_text(json.dumps(cfg, indent=2))
-    r.step("generate report text (Sections 5, 7.1, 7.2 and all quoted numbers)", [PY, HERE / "make_sections.py"])
-
-    bundle = outdir / "overleaf_upload.zip"
-    names = ["report_tables.tex", "sec5_generated.tex", "sec7_1_generated.tex", "sec7_2_generated.tex", "numbers.tex",
-             "appendix_commands.tex"] + sorted(p.name for p in outdir.glob("tab_*.tex"))
-    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
-        for n in names:
-            z.write(outdir / n, n)
-        for fig in sorted((outdir / "figures").glob("*.png")):
-            z.write(fig, "figures/" + fig.name)
-
-    r.say(f"\nAll steps finished.\nUpload {bundle} contents to Overleaf next to main.tex, appendix.tex and mybib.bib.")
+    r.say("\nBenchmark collection finished. Existing report files were left unchanged.")
     if a.rehearsal:
-        r.say("This was a rehearsal: its numbers are NOT results. Run without --rehearsal for the real data.")
+        r.say("This was a rehearsal: its numbers are NOT final results.")
+
 
 
 if __name__ == "__main__":
