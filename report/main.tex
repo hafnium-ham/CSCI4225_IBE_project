@@ -1,0 +1,322 @@
+\documentclass[11pt]{article}
+\usepackage{fullpage}
+%\usepackage{times}
+\usepackage{amsmath}
+\usepackage{amssymb, amsthm, amsfonts, lipsum, verbatim}
+\usepackage{appendix}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{breakurl}
+\usepackage{mdframed}
+\usepackage{datetime2}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+
+\newcommand {\doublespace} {\addtolength{\baselineskip}{.5\baselineskip}}
+\newcommand {\singlespace} {\addtolength{\baselineskip}{-.333\baselineskip}}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{conjecture}{Conjecture}[section]
+\newenvironment{assumption}{\noindent{\bf Assumption}\hspace*{1em}\begin{em}}{\end{em}\medskip}
+\newenvironment{remark}{\noindent{\bf Remark}\hspace*{1em}}{\bigskip}
+
+\newcommand{\xor}{\oplus}
+\newcommand{\Xor}{\bigoplus}
+\newcommand{\bydef}{\stackrel{\rm def}{=}}
+\newcommand{\isequal}{\stackrel{\rm ?}{=}}
+\newcommand{\compeq}{\stackrel{\rm c}{\equiv}} % computationally indistinguishable
+\newcommand{\mydate}{\DTMdisplaydate{2018}{12}{7}{-1}}
+
+\def\Proof{\par\noindent{\sl Proof\/}:\enspace}
+\def\blackslug{\hbox{\hskip 1pt \vrule width 4pt height 8pt depth 1.5pt
+  \hskip 1pt}}
+\def\QED{\quad\blackslug\lower 8.5pt\null} % Put this after theorems, proofs. Maybe definitions too, in the interest of clarity.
+
+
+\floatstyle{boxed}
+\restylefloat{figure}
+
+\hbadness=10000
+\vbadness=10000
+
+\newcommand{\handout}[5]{
+   \renewcommand{\thepage}{#1-\arabic{page}}
+   \noindent
+   \begin{center}
+   \framebox{
+      \vbox{
+    \hbox to 5.78in { {\textbf Fall 2026}
+     	 \hfill #2 }
+       \vspace{4mm}
+       \hbox to 5.78in { {\Large \hfill #5  \hfill} }
+       \vspace{2mm}
+       \hbox to 5.78in { {\it #3 \hfill #4} }
+      }
+   }
+   \end{center}
+   \vspace*{4mm}
+}
+
+\newcommand{\lecture}[4]{\handout{#1}{#2}{Roopa Vishwanathan (replace with your name)}{CSCI 4225/5225: Intro to Crypto}{\textbf{Solutions for Assignment x (replace with the right number)}}}
+
+
+
+%%% ---- additions for this report (no template environments are redefined) ----
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\newif\ifdraft
+\draftfalse % final version: any unresolved \todo stops the build (use \drafttrue while editing)
+\newcommand{\todo}[1]{\ifdraft\textcolor{red}{\textbf{[TODO: #1]}}\else\PackageError{report}{Unresolved TODO: #1}{Fix it or remove it before submitting.}\fi}
+\newcommand{\chk}[1]{\ifdraft\textcolor{blue}{#1}\else#1\fi} % number copied from a run: re-check against your final run
+\newcommand{\fig}[3]{\begin{figure}[t]\centering
+  \IfFileExists{#1}{\includegraphics[width=\linewidth]{#1}}{\todo{missing figure file #1: upload the figures folder}}
+  \caption{#2}\label{#3}\end{figure}}
+\newcommand{\texts}[1]{\texttt{#1}}
+
+% measured numbers: numbers.tex (written by make_sections.py) fills these in; until then each shows a TODO
+\newcommand{\defaultmacro}[1]{\expandafter\newcommand\csname #1\endcsname{\todo{#1: run make_sections.py}}}
+\defaultmacro{SizeMin}\defaultmacro{SizeMax}\defaultmacro{AbstractResults}\defaultmacro{OvRSA}\defaultmacro{OvElGamal}\defaultmacro{OvIBEList}\defaultmacro{OpsAgree}\defaultmacro{OpsSetupFactor}\defaultmacro{OpsHashK}\defaultmacro{OpsPairK}\defaultmacro{OpsNHEnc}\defaultmacro{OpsNHDec}\defaultmacro{OpsHybridMs}\defaultmacro{CharmTableNote}\defaultmacro{ProfEncShareHash}\defaultmacro{ProfEncSharePair}\defaultmacro{ProfEncShareOwn}\defaultmacro{ProfEncShareHelpers}\defaultmacro{ProfDecSharePair}\defaultmacro{ProfEncOurs}\defaultmacro{ProfEncCharm}\defaultmacro{ProfDecOurs}\defaultmacro{ProfDecCharm}\defaultmacro{ProfEncDiff}\defaultmacro{ProfDecDiff}\defaultmacro{EcAffine}\defaultmacro{EcJacobian}\defaultmacro{EcPBC}\defaultmacro{EcInvFactor}\defaultmacro{EcCFactor}\defaultmacro{EcTotalFactor}\defaultmacro{EncPlain}\defaultmacro{EncCached}\defaultmacro{EncPP}\defaultmacro{CacheFactor}\defaultmacro{PPChange}\defaultmacro{CharmDecryptNote}\defaultmacro{ConcSmallSentence}\defaultmacro{ConcLargeSentence}\defaultmacro{ConcSpreadSentence}\defaultmacro{ConcKeySentence}
+\input{numbers}
+
+\begin{document}
+\handout{1}{\today}{Benjamin Widner and Joshua Wilson}{CSCI 4225/5225: Intro to Crypto}{Boneh--Franklin IBE vs.\ RSA and ElGamal}
+
+\begin{abstract}
+Identity-based encryption (IBE) lets a sender encrypt to an identity string such as an email address, so that no public-key certificate has to be fetched or validated.
+We implement the Boneh--Franklin IBE scheme (both BasicIdent and FullIdent) on top of the Charm pairing library, build a hybrid file-encryption tool that protects a fresh AES-256-GCM key with it, and compare that tool with RSA-OAEP and ElGamal baselines that share the same streaming AES-GCM layer.
+We measure encryption and decryption time for files from \SizeMin\ to \SizeMax~MiB at three matched security levels (about 80, 112 and 128 bits), compare our implementation with Charm's own Boneh--Franklin implementation, count pairings, multiplications and exponentiations for every scheme, and relate our measurements to the earlier IBE performance study of Cheng et al.~\cite{cheng11}.
+\AbstractResults
+\end{abstract}
+
+\section{Introduction}
+In a conventional public-key setting a sender must obtain the recipient's public key and be sure that it really belongs to the recipient, which is what certificates and a public-key infrastructure (PKI) are for.
+Shamir~\cite{shamir84} proposed identity-based encryption to remove that step: the recipient's public key is an arbitrary string, such as \texts{alice@nmsu.edu}, and a trusted Private Key Generator (PKG) hands each user the matching private key.
+Boneh and Franklin~\cite{bf01} gave the first practical construction, using bilinear pairings.
+
+This report asks five questions about that construction when it is used to encrypt files.
+\begin{enumerate}
+  \item How do IBE, RSA-OAEP and ElGamal compare in encryption and decryption time for plaintexts from a few MiB up to a few GiB?
+  \item How do those times change with key size, and with key size and file size together?
+  \item How does our implementation compare with the Boneh--Franklin implementation that ships with Charm, and what explains the difference?
+  \item How many pairings, multiplications and exponentiations does each scheme need, and how does that count grow with the file size?
+  \item How does this work relate to the existing performance study of Cheng et al.~\cite{cheng11}, and are its results useful for ours?
+\end{enumerate}
+
+\noindent\textbf{Contributions.}
+(i) Both Boneh--Franklin schemes from the original paper, BasicIdent and FullIdent, supporting symmetric and asymmetric Charm pairings (Section~\ref{sec:ibe}).
+(ii) A streaming hybrid file-encryption tool and two baselines, RSA-OAEP and ElGamal, with one shared authenticated file format and a test suite of 47 tests (Section~\ref{sec:system}).
+(iii) A benchmark harness that verifies every decrypted file against its source and covers three matched security levels (Section~\ref{sec:method}).
+(iv) An operation-count analysis checked against measured primitive costs (Section~\ref{sec:counts}), and a profiled comparison with Charm's implementation (Section~\ref{sec:charm}).
+
+\section{Background}
+\label{sec:background}
+\subsection{Pairings and the Boneh--Franklin assumptions}
+Let $G_1$ and $G_T$ be groups of the same prime order $r$. A bilinear pairing is an efficiently computable map $e: G_1\times G_1 \to G_T$ with $e(aP,bQ)=e(P,Q)^{ab}$ and $e(P,P)\neq 1$ for a generator $P$.
+Boneh--Franklin security rests on the Bilinear Diffie--Hellman problem in this setting, with hash functions modelled as random oracles~\cite{bf01}.
+Some curves use two different source groups, $e: G_1\times G_2\to G_T$ (an \emph{asymmetric} pairing); Section~\ref{sec:ibe} explains how our code handles both.
+Four operations account for nearly all of the time: a pairing ($P$), a scalar multiplication in $G_1$ ($M_1$), an exponentiation in $G_T$ ($E_T$), and hashing an identity to a point of $G_1$ ($H_1$).
+
+\subsection{Hybrid encryption}
+A public-key scheme encrypts only short messages. For files, all three schemes in this project use the standard key-encapsulation / data-encapsulation structure: choose a fresh random 256-bit key, encrypt the file with AES-256-GCM~\cite{sp80038d}, and encrypt only the key with the public-key scheme.
+The public-key cost is then independent of the file size, and the bulk cost is the symmetric cipher.
+
+\subsection{Curves and security levels}
+We use Type A pairings from the PBC library~\cite{pbc} as exposed by Charm~\cite{charm13}: the curve $y^2=x^3+x$ over $\mathbb{F}_q$ with a prime-order subgroup of $r$ bits and a symmetric pairing.
+To compare IBE with RSA and ElGamal at the same strength we use three parameter sets, the first built into Charm (\texts{SS512}) and the other two generated with PBC's \texts{genaparam} program (Table~\ref{tab:curves}).
+The security levels are the usual equivalences between the size of the discrete-logarithm group or RSA modulus and symmetric key strength~\cite{nist80057}; the 80-bit level is below current NIST minimums and is included as the fast, legacy end of the range.
+Charm's built-in \texts{SS1024} is not used: it is a composite-order curve (Type A1) with a 1022-bit group order, which is not the prime-order setting that Boneh--Franklin assumes, so it would not be a fair ``larger'' version of \texts{SS512}.
+
+\begin{table}[t]\centering\small
+\caption{Key sizes compared at matched security levels. The curves \texts{A1024} and \texts{A1536} are in the \texts{params/} folder.}\label{tab:curves}
+\begin{tabular}{rrlr}
+\toprule
+Approx. security (bits) & RSA / ElGamal modulus (bits) & IBE curve & $(\text{bits of } r,\ \text{bits of } q)$ \\
+\midrule
+80 & 1024 & \texts{SS512} & (160, 512) \\
+112 & 2048 & \texts{A1024} & (224, 1024) \\
+128 & 3072 & \texts{A1536} & (256, 1536) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+Our code also supports asymmetric pairings such as BN254, and the test suite checks that it works with them, but we do not benchmark it: BN254 was widely adopted as a 128-bit curve, but after the extended tower number field sieve~\cite{kb16} it is estimated to give no more than about 100 bits~\cite{cfrgpairing}, so it does not fit a comparison at matched security levels.
+
+\section{Boneh--Franklin IBE}
+\label{sec:ibe}
+An IBE scheme consists of Setup, Extract, Encrypt and Decrypt. Let $P$ generate $G_1$, let $s\in\mathbb{Z}_r^*$ be the master secret, and let $P_{pub}=sP$. The hash functions are $H_1:\{0,1\}^*\to G_1$, $H_2: G_T\to\{0,1\}^n$, $H_3:\{0,1\}^{256}\times\{0,1\}^*\to\mathbb{Z}_r^*$ and $H_4:\{0,1\}^{256}\to\{0,1\}^n$.
+\begin{description}
+  \item[Setup.] Output $(P,P_{pub})$ as public parameters and keep $s$.
+  \item[Extract.] $Q_{ID}=H_1(ID)$ and $d_{ID}=sQ_{ID}$.
+  \item[BasicIdent Encrypt.] Choose $r\in\mathbb{Z}_r^*$; output $U=rP$ and $V=M\xor H_2\big(e(Q_{ID},P_{pub})^r\big)$.
+  \item[BasicIdent Decrypt.] $M=V\xor H_2\big(e(d_{ID},U)\big)$. This is correct because $e(d_{ID},U)=e(sQ_{ID},rP)=e(Q_{ID},P_{pub})^r$.
+  \item[FullIdent Encrypt.] Choose $\sigma\in\{0,1\}^{256}$ and set $r=H_3(\sigma,M)$; output $U=rP$, $V=\sigma\xor H_2\big(e(Q_{ID},P_{pub})^r\big)$ and $W=M\xor H_4(\sigma)$.
+  \item[FullIdent Decrypt.] Recover $\sigma=V\xor H_2(e(d_{ID},U))$ and $M=W\xor H_4(\sigma)$, then accept only if $U\isequal H_3(\sigma,M)P$; otherwise return $\bot$.
+\end{description}
+BasicIdent is only secure against chosen-plaintext attacks and is malleable: flipping a bit of $V$ flips the same bit of the decrypted message with no error (one of our tests demonstrates this).
+FullIdent adds the Fujisaki--Okamoto transform~\cite{fo99}; the check in the last step is what lets decryption detect a wrong key or a modified ciphertext, and it is the version used by the file tool.
+
+\paragraph{Implementation.}
+The code is Python on top of Charm~\cite{charm13}. $H_1$ and $H_3$ use Charm's group hashing; $H_2$ and $H_4$ expand their input with SHAKE-256~\cite{fips202} using a domain-separation string and a length prefix, so messages of any length are supported.
+\texts{BonehFranklinBasic} is a subclass of \texts{BonehFranklinIBE} that reuses Setup, Extract and $H_2$ and overrides only Encrypt and Decrypt.
+For asymmetric curves such as BN254 the class detects that the pairing needs distinct operands and places $P$, $P_{pub}$ and $U$ in $G_2$ while $Q_{ID}$ and $d_{ID}$ stay in $G_1$; encryption then evaluates $e(Q_{ID},P_{pub})$ and decryption evaluates $e(d_{ID},U)$.
+The file tool encrypts only the 32-byte AES key with FullIdent.
+
+\section{System Design}
+\label{sec:system}
+\paragraph{File format.}
+All three schemes share one streaming layer.
+An encrypted file is the sequence magic (4 bytes), wrapped-key length (4 bytes), wrapped key, nonce (12 bytes), ciphertext, and a 16-byte GCM tag.
+The whole header is bound into the GCM tag as additional authenticated data, so changing the wrapped key, the magic bytes or any ciphertext byte makes decryption fail.
+The file is processed in 1~MiB chunks, so memory use is constant for multi-GiB files. Decryption writes plaintext as it goes and deletes the output file if the tag check fails.
+The ciphertext overhead is the header plus tag, independent of the file size: for example 292 bytes for RSA-2048, from $4+4+256+12+16$.
+
+\paragraph{Baselines.}
+\emph{RSA-OAEP} wraps the AES key with OAEP padding~\cite{rfc8017} using SHA-256 and MGF1-SHA-256 and public exponent 65537, via the \texts{cryptography} library.
+\emph{ElGamal}~\cite{elgamal85} runs in a safe-prime group generated by Charm: the sender picks an ephemeral exponent $y$, sends $c_1=g^y \bmod p$, computes the shared value $Z=h^y \bmod p$ and derives the AES key as SHA-256 of a domain string, $c_1$ and $Z$. The receiver computes $Z=c_1^x \bmod p$ and rejects a $c_1$ outside $[1,p-1]$.
+All three schemes use the same AES-GCM streaming code, so differences between them come only from the public-key step.
+
+\paragraph{Tests.}
+\texts{make test} runs 47 unit tests: round trips, rejection of a wrong key or identity, tampering with any part of an IBE ciphertext, wrong-scheme and truncated files, empty files and sizes around the chunk boundary, malformed ElGamal input, BN254 and the larger Type A curve, and regression tests for the benchmark harness.
+
+\section{Experimental Method}
+\label{sec:method}
+\input{sec5_generated}
+
+\section{Operation Counts}
+\label{sec:counts}
+Table~\ref{tab:opcount} counts the expensive operations in each Boneh--Franklin algorithm of our FullIdent implementation. Hashes to $\mathbb{Z}_r$, SHA-256 and XOR cost microseconds and are left out.
+Multiplying each count by the measured cost of that operation (Table~\ref{tab:prims}) gives a prediction for the time of each algorithm; Table~\ref{tab:opcount} compares it with the measured time.
+\input{tab_prims}
+\input{tab_opcount}
+In our run extract, encrypt and decrypt agree with their predictions to within about \OpsAgree{} on all three curves.
+Setup is under-predicted by a factor of \OpsSetupFactor{}; Setup also samples a random generator $P$, which the count omits (we did not time that step separately).
+Encrypt costs one more scalar multiplication than the pairing-only BasicIdent decrypt, and FullIdent decryption adds one multiplication $rP$ for the validity check; with $H_1$ and $P$ cached per identity, encryption to a known recipient costs just $M_1+E_T$.
+
+Table~\ref{tab:growth} shows how the primitives grow along the curve family. Hashing to $G_1$ grows fastest (exponent $k$ of about \OpsHashK{}), followed by the pairing ($k$ of about \OpsPairK{}); the exponents are below the cubic dependence Cheng et al.\ report for $\log p$~\cite{cheng11}, but our curves change $r$ and $q$ together, so the two are not directly comparable.
+\input{tab_growth}
+
+\paragraph{Scaling with the file size.}
+Table~\ref{tab:fileops} gives the public-key operations needed for an $n$-byte file; the symmetric cost is $\Theta(n)$ for every hybrid scheme.
+\begin{table}[t]\centering\small
+\caption{Public-key operations to encrypt and decrypt an $n$-byte file. $H_1$, $P$, $M_1$, $E_T$ as in Section~\ref{sec:background}; ``modexp'' is a modular exponentiation. The per-block IBE row is the non-hybrid alternative, which we analyse but do not implement.}\label{tab:fileops}
+\begin{tabular}{p{3.1cm}p{4.9cm}p{4.0cm}p{2.0cm}}
+\toprule
+Scheme & Encrypt & Decrypt & Pairings (enc / dec) \\
+\midrule
+IBE, hybrid (ours) & $H_1+P+M_1+E_T$ & $P+M_1$ & $\Theta(1)$ / $\Theta(1)$ \\
+IBE, one ciphertext per 32-byte block & $H_1+P$ once, plus $\lceil n/32\rceil(M_1+E_T)$ & $\lceil n/32\rceil(P+M_1)$ & $\Theta(1)$ / $\Theta(n)$ \\
+RSA-OAEP, hybrid & 1 modexp with $e=65537$ (16 squarings and 1 multiplication) & 1 modexp with the private exponent & 0 / 0 \\
+ElGamal, hybrid & 2 modexp mod $p$ ($g^y$, $h^y$) & 1 modexp mod $p$ ($c_1^x$) & 0 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+For the hybrid IBE the pairing count does not depend on $n$, whereas an IBE ciphertext per block would need $\Theta(n)$ pairings to decrypt and $\Theta(n)$ scalar multiplications to encrypt.
+Table~\ref{tab:nonhybrid} turns that into time: from our measured primitive costs, one IBE ciphertext per block would take roughly \OpsNHEnc{} hours to encrypt and \OpsNHDec{} hours to decrypt 1~GiB, depending on the curve, against \OpsHybridMs{}~ms for the single IBE operation of the hybrid design. These are estimates from the counts, not measurements.
+\input{tab_nonhybrid}
+
+\section{Results}
+\label{sec:results}
+\subsection{File size}
+Figure~\ref{fig:throughput} plots encryption and decryption throughput (MiB/s) and Figure~\ref{fig:latency} plots mean encryption and decryption time (ms, log scale) for every scheme and key size, against plaintext size (MiB, log scale). The full table is in Appendix~\ref{app}.
+\fig{figures/throughput_panels.png}{Encryption and decryption throughput against plaintext size for each scheme and key size (colour: scheme, line style: key size).}{fig:throughput}
+\fig{figures/latency_panels.png}{Mean encryption and decryption time against plaintext size (log scales). Colour shows the scheme and line style the key size.}{fig:latency}
+\input{sec7_1_generated}
+
+\subsection{Key size}
+Figure~\ref{fig:keysize} shows time against security level, with one line per file size and one column per scheme.
+\fig{figures/keysize_panels.png}{Encryption (top) and decryption (bottom) time against approximate security level, one line per file size.}{fig:keysize}
+\input{sec7_2_generated}
+
+\subsection{Primitive operation costs}
+Figure~\ref{fig:prims} shows the four primitive costs on each curve (also Table~\ref{tab:prims}).
+\fig{figures/primitives.png}{Time per primitive operation on each curve (log scale).}{fig:prims}
+
+\section{Comparison with Charm}
+\label{sec:charm}
+\paragraph{Setup of the comparison.}
+Charm ships its own Boneh--Franklin FullIdent implementation, \texts{IBE\_BonehFranklin}. Our implementation uses the same Charm \texts{PairingGroup} (and so the same PBC pairing code), so the comparison isolates the scheme layer (hashing, encoding and checks) rather than the pairing arithmetic, and we should not expect a large difference.
+Both run on the same curve with the same 32-byte message.
+
+\paragraph{Results.}
+Table~\ref{tab:charm} and Figure~\ref{fig:charm} give the times for each algorithm.
+\input{tab_charm}
+\fig{figures/charm_comparison.png}{Our implementation against Charm's \texts{IBE\_BonehFranklin}, per algorithm and curve.}{fig:charm}
+\CharmTableNote
+
+\paragraph{Where the time goes.}
+A profile of 300 calls on \texts{SS512} (\texts{profile\_charm.py}) shows that both implementations spend almost all of their time inside Charm's compiled functions.
+For our encryption the profiler attributes about \ProfEncShareHash{} of the time to hashing, \ProfEncSharePair{} to the pairing, and \ProfEncShareOwn{} to the scheme's own code, where the scalar multiplication $rP$ and the $G_T$ exponentiation are made as single C calls through Python operators; the Python helper functions (XOR, random bytes) account for \ProfEncShareHelpers{}.
+For decryption about \ProfDecSharePair{} is the pairing and the rest is in the scheme's own code, mainly the multiplication $rP$ of the validity check.
+Per call, encryption takes \ProfEncOurs{}~ms for ours against \ProfEncCharm{}~ms for Charm (a difference of \ProfEncDiff{}), and decryption \ProfDecOurs{}~ms against \ProfDecCharm{}~ms (a difference of \ProfDecDiff{}), all under the profiler.
+\CharmDecryptNote
+
+\paragraph{What the library does that makes it fast.}
+Since both implementations share PBC, the useful question is what a compiled library buys compared with a straightforward implementation.
+PBC is written in C on top of GMP and evaluates pairings with Miller's algorithm~\cite{pbc}; Charm exposes it through C objects, so each group operation in Python is one call into compiled code.
+To measure the effect we implemented one $G_1$ scalar multiplication on \texts{SS512} in plain Python (\texts{pure\_ec.py}), first with affine coordinates (one modular inversion per step) and then with Jacobian coordinates (no inversions until the end), and checked that both give the same point as Charm.
+On our machine the affine version took \EcAffine{}~ms, the Jacobian version \EcJacobian{}~ms and Charm \EcPBC{}~ms.
+Avoiding inversions is therefore worth a factor of about \EcInvFactor{}, and compiled arithmetic over GMP integers a further factor of about \EcCFactor{}, a total of about \EcTotalFactor{} between the simple implementation and the library.
+We did not implement a pure-Python pairing, so we cannot attribute the cost of the pairing itself in the same way.
+
+Two further optimizations were tried. \emph{Caching.} The values $Q_{ID}$ and $g_{ID}=e(Q_{ID},P_{pub})$ depend only on the identity, so a sender who encrypts many files to one recipient can compute them once: encryption dropped from \EncPlain{}~ms to \EncCached{}~ms (a factor of \CacheFactor{}).
+\emph{Fixed-base tables.} Charm's \texts{initPP} on $P$ and $g_{ID}$ gave \EncPP{}~ms, a change of about \PPChange{} relative to caching alone, which we did not test for statistical significance.
+
+\section{Related Work}
+\label{sec:related}
+\paragraph{Cheng et al.}
+Cheng et al.~\cite{cheng11} implement four IBE schemes: Cocks~\cite{cocks01}, Boneh--Franklin~\cite{bf01}, Lynn's authenticated IBE~\cite{lynn02} and Gentry--Silverberg's hierarchical IBE~\cite{gs02}.
+The pairing-based schemes share the Stanford IBE Secure Email framework; Cocks's scheme was written separately.
+They time Extract for 1000 keys, and Encrypt and Decrypt of a 10~MB input, and ignore Setup because it runs once. The platform is a 1.6~GHz Pentium Dual T2330 with 2~GB RAM, timed with the \texts{time} command at 1~ms resolution, with file I/O in memory. They vary the field size $\log p$ from 256 to 2048 bits and the group-order size $\log q$ from 20 to 160 bits.
+
+Their main findings are as follows. At $\log p=512$ and $\log q=160$, Boneh--Franklin extracts about 170.6 keys per second and encrypts and decrypts at about 1.08 and 1.26 MB/s.
+The authenticated scheme is about ten times faster at bulk encryption because it avoids the exponentiation by $r$.
+With ten levels the hierarchical scheme extracts about 15.7 keys per second and encrypts and decrypts at about 1.38 and 1.28 MB/s.
+Cocks's scheme is below 1~KB/s even with a 256-bit modulus, and its ciphertext is thousands of times larger than the plaintext.
+Times grow roughly cubically in $\log p$, which they attribute mainly to hashing to the curve; Encrypt and Decrypt grow roughly linearly in $\log q$, while Extract is almost unaffected by it.
+The Boneh--Franklin ciphertext overhead is linear in $\log p$ and independent of $\log q$, below 1~KB.
+They conclude that hashing to an elliptic curve, $O(\log^3 p)$, is the bottleneck of all four schemes.
+
+\paragraph{How our work relates, and what is useful.}
+Their goal is to compare IBE schemes with each other; ours is to compare one IBE scheme with the schemes used in practice for files, RSA-OAEP and ElGamal, at matched security levels and on files from MiB to GiB, and to examine a modern library.
+Their results are useful to us in three ways.
+First, they identify hashing to the curve as the dominant cost; our primitive measurements agree qualitatively, since hashing to $G_1$ is the primitive that grows fastest along our curve family (Table~\ref{tab:growth}) and is the largest share of encryption in our profile.
+Second, they give a parameter-dependence model (time against $\log p$ and $\log q$, ciphertext overhead against $\log p$) that motivated our key-size experiments; our overhead of \OvIBEList{} bytes for the three curves grows with the size of $U$ in the same way.
+Third, they show that the relative costs of Extract, Encrypt and Decrypt are a property of the scheme and not of one implementation.
+Their absolute numbers do not transfer: they vary $p$ and $q$ independently while we move along one prime-order Type A family; their throughput of about 1~MB/s for Boneh--Franklin implies public-key work that grows with the message size (our inference; the paper does not describe the block structure), whereas our hybrid design has a fixed public-key cost per file; and their hardware, library and timing resolution are from 2011.
+They also stop at 10~MB, do not include RSA or ElGamal, and do not compare a library implementation with another.
+
+\section{Security Trade-offs and Limitations}
+\label{sec:security}
+IBE removes certificate lookup, but the PKG holds the master secret $s$ and can compute $d_{ID}=sQ_{ID}$ for any identity, so it can read every message (key escrow). Private keys must also be delivered to users over a confidential, authenticated channel.
+FullIdent is chosen-ciphertext secure in the random-oracle model~\cite{bf01}, while BasicIdent is only chosen-plaintext secure and malleable, which is why the file tool uses FullIdent.
+The 80-bit curve and the 1024-bit RSA and ElGamal parameters are legacy sizes that we include only to complete the comparison; and the BN254 curve provides less than its nominal 128 bits~\cite{cfrgpairing}.
+The implementation is research code: it relies on Charm, a prototyping framework~\cite{charm13}, runs in Python and has not been audited or hardened against timing side channels.
+The streaming decryption writes unauthenticated plaintext to disk before the final tag check and deletes it on failure.
+Finally, the measurements come from one machine and the limitations in Section~\ref{sec:method} apply.
+
+\section{Conclusion}
+\label{sec:conclusion}
+We implemented both Boneh--Franklin schemes, built a streaming hybrid file-encryption tool around FullIdent, and compared it with RSA-OAEP and ElGamal at three matched security levels on files from \SizeMin\ to \SizeMax~MiB. We answer the five questions of the introduction in order.
+\begin{enumerate}
+  \item \textbf{File size.} \ConcSmallSentence{} \ConcLargeSentence{} \ConcSpreadSentence{} The measurements for the largest files are noisy and appear to be limited by the disk and file cache, which we did not test (Section~\ref{sec:results}), so we do not rank the schemes at that size.
+  \item \textbf{Key size.} \ConcKeySentence{} For IBE the rise for small files is consistent with the primitive costs: hashing to $G_1$ is the most expensive primitive on all three curves (Table~\ref{tab:prims}) and grows fastest with the key size (Table~\ref{tab:growth}). For ElGamal it is consistent with its two modular exponentiations in a larger group (Table~\ref{tab:fileops}), which we did not time separately.
+  \item \textbf{Charm.} \CharmTableNote{} Both implementations call the same PBC code, so the comparison isolates the scheme layer, and the two perform the same. A plain-Python scalar multiplication was about \EcTotalFactor{} times slower than PBC's, and caching the per-identity hash and pairing made encryption \CacheFactor{} times faster.
+  \item \textbf{Operation counts.} Encryption needs one hash to $G_1$, one pairing, one scalar multiplication and one $G_T$ exponentiation, and decryption one pairing and one scalar multiplication; multiplying these counts by the measured primitive costs predicts the measured times of extract, encrypt and decrypt to within about \OpsAgree{} (Table~\ref{tab:opcount}). Because the file tool encapsulates only a 32-byte key, the number of pairings does not depend on the file size. One IBE ciphertext per 32-byte block would instead need a number of pairings proportional to the file size, an estimated \OpsNHEnc{} hours to encrypt and \OpsNHDec{} hours to decrypt 1~GiB, depending on the curve (Table~\ref{tab:nonhybrid}).
+  \item \textbf{Related work.} Like Cheng et al.~\cite{cheng11}, we find that hashing to the curve is the most expensive primitive and the one that grows fastest with the key size (exponent $k$ of about \OpsHashK{}, below their cubic fit for $\log p$, although our curves change $r$ and $q$ together). Their absolute throughput does not transfer to our hybrid design, in which the public-key cost is fixed per file, and our study adds RSA and ElGamal baselines and files up to \SizeMax~MiB.
+\end{enumerate}
+
+\paragraph{Limitations and future work.}
+All measurements come from one machine with a small number of trials per point. The largest files appear to be limited by disk and file-cache behaviour, and the three security levels were measured in separate runs; we did not isolate the AES-GCM and disk costs, which a repeated run or a RAM disk could separate. We benchmarked only symmetric Type A curves; the code also supports BN254 and tests it, but we do not benchmark it.
+The file tool could cache $Q_{ID}$ and $g_{ID}$ for a recipient who receives many files, which our profile shows would cut the encryption time of the key encapsulation by a factor of \CacheFactor{}; we measured this but did not build it into the tool.
+Finally, IBE's practical trade-off remains the one discussed in Section~\ref{sec:security}: a sender needs no certificate, but the PKG can read every message.
+
+\bibliographystyle{plain}
+\bibliography{mybib}
+
+\input{appendix}
+
+\end{document}

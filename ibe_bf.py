@@ -132,3 +132,23 @@ class BonehFranklinIBE:
             return msg
         except Exception:
             return None
+
+class BonehFranklinBasic(BonehFranklinIBE):
+    """BasicIdent (CPA-secure only). Same setup/extract/H2 as FullIdent, but no check on U,
+    so a changed ciphertext decrypts to garbage instead of returning None."""
+
+    def encrypt(self, pk, identity, msg):
+        if isinstance(identity, str):
+            identity = identity.encode("utf-8")
+        msg = bytes(msg)
+        Q_id = self._hash_id_to_g1(identity)
+        r = self.group.random(ZR)
+        g_id = pair(Q_id, pk["P_pub"])
+        return {"U": pk["P"] ** r, "V": _xor_bytes(msg, self.H2(g_id ** r, len(msg)))}
+
+    def decrypt(self, pk, sk, ct):
+        if pk.get("is_asymmetric", self._is_asymmetric):
+            value = pair(sk["d_id"], ct["U"])
+        else:
+            value = pair(ct["U"], sk["d_id"])
+        return _xor_bytes(ct["V"], self.H2(value, len(ct["V"])))

@@ -1,7 +1,13 @@
-.PHONY: test bench
+.PHONY: test run-all rehearsal clean
 
 test:
-	python3 -m unittest -v test_all
+	python3 run_tests.py
 
-bench:
-	python3 bench.py
+run-all:
+	python3 run_all.py
+
+rehearsal:
+	python3 run_all.py --rehearsal
+
+clean:
+	rm -rf __pycache__ results_rehearsal

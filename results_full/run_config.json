@@ -1,0 +1,29 @@
+{
+  "sizes": [
+    4.0,
+    16.0,
+    64.0,
+    256.0,
+    1024.0,
+    4096.0
+  ],
+  "trials": 5,
+  "commands": [
+    "python3 bench.py --sizes 4,16,64,256,1024,4096 --trials 5 --schemes rsa,elgamal,ibe --rsa-bits 1024 --elgamal-bits 1024 --curve SS512 --out-csv r80.csv",
+    "python3 bench.py --sizes 4,16,64,256,1024,4096 --trials 5 --schemes rsa,elgamal,ibe --rsa-bits 2048 --elgamal-bits 2048 --curve params/a_1024.param --out-csv r112.csv",
+    "python3 bench.py --sizes 4,16,64,256,1024,4096 --trials 5 --schemes rsa,elgamal,ibe --rsa-bits 3072 --elgamal-bits 3072 --curve params/a_1536.param --out-csv r128.csv",
+    "python3 bench_ops.py",
+    "python3 profile_charm.py",
+    "python3 make_report_assets.py r80.csv r112.csv r128.csv --hardware \"...\" --trials 5",
+    "python3 make_ops_tables.py"
+  ],
+  "caffeinate": true,
+  "elgamal_levels": [
+    80,
+    112,
+    128
+  ],
+  "started": "2026-12-03 00:16:08",
+  "finished": "2026-12-03 00:16:11",
+  "rehearsal": false
+}

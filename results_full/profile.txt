@@ -1,0 +1,74 @@
+
+=== ours encrypt (300 calls) ===
+         31801 function calls in 1.067 seconds
+
+   Ordered by: internal time
+   List reduced from 24 to 6 due to restriction <6>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      600    0.571    0.001    0.571    0.001 {built-in method charm.core.math.pairing.H}
+      300    0.307    0.001    1.067    0.004 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:84(encrypt)
+      300    0.182    0.001    0.182    0.001 {built-in method charm.core.math.pairing.pair}
+      600    0.002    0.000    0.003    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:21(_xor_bytes)
+    19800    0.001    0.000    0.001    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:23(<genexpr>)
+      600    0.001    0.000    0.002    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:10(_xof)
+
+
+
+=== charm encrypt (300 calls) ===
+         12601 function calls in 1.062 seconds
+
+   Ordered by: internal time
+   List reduced from 26 to 6 due to restriction <6>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     1200    0.565    0.000    0.565    0.000 {built-in method charm.core.math.pairing.H}
+      300    0.307    0.001    1.062    0.004 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/schemes/ibenc/ibenc_bf01.py:69(encrypt)
+      300    0.182    0.001    0.182    0.001 {built-in method charm.core.math.pairing.pair}
+      300    0.002    0.000    0.002    0.000 {built-in method charm.core.math.integer.randomBits}
+      600    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:14(hashToZn)
+      300    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:32(hashToZr)
+
+
+
+=== ours decrypt (300 calls) ===
+         30001 function calls in 0.418 seconds
+
+   Ordered by: internal time
+   List reduced from 21 to 6 due to restriction <6>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      300    0.230    0.001    0.418    0.001 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:109(decrypt)
+      300    0.181    0.001    0.181    0.001 {built-in method charm.core.math.pairing.pair}
+      600    0.002    0.000    0.003    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:21(_xor_bytes)
+    19800    0.001    0.000    0.001    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:23(<genexpr>)
+      600    0.001    0.000    0.002    0.000 /Users/hathsin/Desktop/Courses/2026_Fall/crypt/CSCI4225_IBE_project/ibe_bf.py:10(_xof)
+      300    0.000    0.000    0.000    0.000 {built-in method charm.core.math.pairing.H}
+
+
+
+=== charm decrypt (300 calls) ===
+         11401 function calls in 0.418 seconds
+
+   Ordered by: internal time
+   List reduced from 23 to 6 due to restriction <6>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      300    0.231    0.001    0.418    0.001 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/schemes/ibenc/ibenc_bf01.py:92(decrypt)
+      300    0.181    0.001    0.181    0.001 {built-in method charm.core.math.pairing.pair}
+      600    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:14(hashToZn)
+      600    0.001    0.000    0.001    0.000 /opt/homebrew/Cellar/python@3.13/3.13.18/Frameworks/Python.framework/Versions/3.13/lib/python3.13/base64.py:575(encodebytes)
+      300    0.001    0.000    0.003    0.000 /Users/hathsin/charm-venv/lib/python3.13/site-packages/charm/toolbox/hash_module.py:32(hashToZr)
+      900    0.001    0.000    0.001    0.000 {built-in method charm.core.math.pairing.H}
+
+
+
+group.ismember(U): 0.722 ms
+
+encrypt, no tricks:                 3.522 ms
+encrypt, Q_id and g_id cached:      1.015 ms
+encrypt, cached + initPP tables:    0.949 ms
+
+G1 scalar mult, plain Python affine:   13.751 ms
+G1 scalar mult, plain Python Jacobian: 6.737 ms
+G1 scalar mult, Charm (PBC):           0.783 ms
