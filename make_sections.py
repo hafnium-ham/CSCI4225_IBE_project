@@ -9,6 +9,7 @@ import math
 import sys
 from pathlib import Path
 
+from collect_platform import short
 from make_report_assets import family_and_level, load_rows
 from opcounts import COUNTS, predict
 
@@ -177,7 +178,7 @@ def section71(data, sizes, trials=1, ram_gib=None):
                    "effects are a likely contributor; we did not test this.")
     out.append("")
 
-    # spread between schemes at the largest size
+    # spread between schemes and run-to-run variability at the largest size
     spreads = {}
     for op, label in (("enc_mib_s", "encryption"), ("dec_mib_s", "decryption")):
         for lvl in levels:
@@ -185,20 +186,25 @@ def section71(data, sizes, trials=1, ram_gib=None):
             spreads[(label, lvl)] = (max(v) / min(v) - 1) * 100
     parts = [f"{label} " + ", ".join(f"{spreads[(label, l)]:.0f}\\% at {l} bits" for l in levels) for label in ("encryption", "decryption")]
     biggest = max(spreads.values())
-    verdict = ("This is what one would expect if the shared AES-GCM streaming layer and disk I/O dominate at this size; "
-               "we did not time them separately."
-               if biggest <= 30 else "We have not isolated the cause of the remaining difference between the schemes.")
-    out.append(f"At {size(smax)}~MiB the fastest and slowest scheme differ in throughput by: " + "; ".join(parts) + f". {verdict}\n")
-
-    # variability at the largest size
+    text = f"At {size(smax)}~MiB the fastest and slowest scheme differ in throughput by: " + "; ".join(parts) + "."
+    noisy = False
     if trials > 1:
         cv = {}
         for op, sd, label in (("enc_ms", "enc_sd_ms", "encryption"), ("dec_ms", "dec_sd_ms", "decryption")):
             vals = [data[k][smax][sd] / data[k][smax][op] * 100 for k in data]
             cv[label] = (min(vals), max(vals))
-        out.append(f"At {size(smax)}~MiB the standard deviation over the {trials} trials was {cv['encryption'][0]:.0f}\\% to {cv['encryption'][1]:.0f}\\% "
-                   f"of the mean for encryption and {cv['decryption'][0]:.0f}\\% to {cv['decryption'][1]:.0f}\\% for decryption, so differences "
-                   "between schemes of that size cannot be interpreted.\n")
+        text += (f" The standard deviation over the {trials} trials was {cv['encryption'][0]:.0f}\\% to {cv['encryption'][1]:.0f}\\% "
+                 f"of the mean for encryption and {cv['decryption'][0]:.0f}\\% to {cv['decryption'][1]:.0f}\\% for decryption.")
+        noisy = biggest <= max(cv["encryption"][1], cv["decryption"][1])
+    cause = ("the similar throughput of all three schemes is what one would expect if the shared AES-GCM streaming layer and disk I/O "
+             "dominate at this size, but we did not time them separately.")
+    if noisy:
+        text += " Differences between schemes of this size are no larger than the run-to-run variation, so they cannot be interpreted; " + cause
+    elif biggest <= 30:
+        text += " This is what one would expect if the shared AES-GCM streaming layer and disk I/O dominate at this size; we did not time them separately."
+    else:
+        text += " We have not isolated the cause of the remaining difference between the schemes."
+    out.append(text + "\n")
 
     # overhead
     sents, constant = [], True
@@ -241,6 +247,13 @@ def section72(data, sizes):
     worst_large = max(mat, key=lambda t: t[2])
     out.append(f"At {size(smin)}~MiB the largest growth in encryption time with key size was for {NAME[worst_small[0]]} "
                f"({times(worst_small[1])}); at {size(smax)}~MiB it was for {NAME[worst_large[0]]} ({times(worst_large[2])}).\n")
+    out.append("The three security levels were measured in three separate runs, in the order 80, 112 and 128 bits, so differences between "
+               "levels also include any change in the state of the machine between runs.\n")
+    dec_large = [growth[(fam, "dec_ms", smax)][2] for fam, _ in FAMILIES]
+    if all(g < 1 for g in dec_large):
+        out.append(f"At {size(smax)}~MiB the decryption time was lower at the highest key size for every scheme (factors below 1). Because this "
+                   "appears for all of them, it points to a difference between the runs (for example disk state) and not to the key size, "
+                   "which affects each scheme differently; we did not test this.\n")
     shrink = [NAME[f] for f, a, b in mat if a > 1.5 * b]
     if shrink:
         out.append("For " + join_and(shrink) + " the key size mattered at least 1.5 times more for the smallest file than for the largest, "
@@ -249,6 +262,52 @@ def section72(data, sizes):
         out.append("For no scheme did the key size matter at least 1.5 times more for the smallest file than for the largest.\n")
     out.append("The primitive costs behind these trends are in Table~\\ref{tab:growth}.\n")
     return "\n".join(out)
+
+
+# --------------------------------------------------------------- conclusion
+def conclusion_macros(data, sizes):
+    """Sentences for the conclusion, written from the data so that no number is typed by hand."""
+    smin, smax = sizes[0], sizes[-1]
+    levels = (80, 112, 128)
+    ratio = lambda a, b, l, sz, op: get(data, a, l, sz, op) / get(data, b, l, sz, op)
+    m = {}
+
+    ibe = join_and([f"{ratio('IBE', 'RSA', l, smin, 'enc_ms'):.1f}" for l in levels])
+    elg_levels = [l for l in levels if ("ElGamal", l) in data]
+    elg = join_and([f"{ratio('ElGamal', 'RSA', l, smin, 'enc_ms'):.1f}" for l in elg_levels])
+    m["ConcSmallSentence"] = (f"For the smallest file ({size(smin)}~MiB), IBE encryption took {ibe} times as long as RSA-OAEP's at 80, 112 and 128 bits, "
+                              f"and ElGamal's took {elg} times as long at {join_and([str(l) for l in elg_levels])} bits.")
+
+    found = None
+    for k, s0 in enumerate(sizes):
+        dev = max(abs(ratio("IBE", "RSA", l, sz, op) - 1) for l in levels for sz in sizes[k:] for op in ("enc_ms", "dec_ms"))
+        if dev <= 0.25:
+            found = (s0, dev)
+            break
+    if found:
+        m["ConcLargeSentence"] = (f"From {size(found[0])}~MiB upward, IBE's encryption and decryption times stayed within {found[1] * 100:.0f}\\% of "
+                                  "RSA-OAEP's at all three levels, so for large files the fixed cost of the IBE operation is spread over the file.")
+    else:
+        m["ConcLargeSentence"] = "At no size did IBE's encryption and decryption times stay within 25\\% of RSA-OAEP's at all three levels."
+
+    peak = []
+    for op in ("enc_mib_s", "dec_mib_s"):
+        for l in levels:
+            v = [get(data, f, l, smax, op) for f in fams_at(data, l)]
+            peak.append((max(v) / min(v) - 1) * 100)
+    m["ConcSpreadSentence"] = (f"At the largest file ({size(smax)}~MiB) the fastest and slowest scheme differed in throughput by at most "
+                               f"{max(peak):.0f}\\% at any level.")
+
+    def growth(fam, op, sz):
+        lv = levels_of(data, fam)
+        return get(data, fam, lv[-1], sz, op) / get(data, fam, lv[0], sz, op)
+
+    small = join_and([f"{growth(f, 'enc_ms', smin):.1f}" for f, _ in FAMILIES])
+    dev = max(abs(growth(f, "enc_ms", smax) - 1) for f, _ in FAMILIES)
+    m["ConcKeySentence"] = (f"From the lowest to the highest security level, the encryption time of the smallest file changed by factors of {small} "
+                            f"for RSA-OAEP, ElGamal and IBE, while for the largest file the factors were within {dev * 100:.0f}\\% of 1, "
+                            "so the key size had little visible effect on large files.")
+    return m
 
 
 # -------------------------------------------------------------- numbers.tex
@@ -325,12 +384,14 @@ def numbers(data, sizes, ops, prof, plat):
     else:
         note = "We could not inspect the Charm source to see whether its decryption checks group membership."
     m["CharmDecryptNote"] = note
+    m.update(conclusion_macros(data, sizes))
     return m
 
 
-def commands_block(cfg):
+def commands_block(cfg, hardware):
     lines = []
     for cmd in cfg["commands"]:
+        cmd = cmd.replace('--hardware "..."', f'--hardware "{hardware}"')
         words, cur, out = cmd.split(), "", []
         for w in words:
             if len(cur) + len(w) > 70 and cur:
@@ -355,7 +416,7 @@ def main():
     Path("sec5_generated.tex").write_text(section5(plat, cfg, sizes))
     Path("sec7_1_generated.tex").write_text(section71(data, sizes, cfg["trials"], plat.get("ram_gib")))
     Path("sec7_2_generated.tex").write_text(section72(data, sizes))
-    Path("appendix_commands.tex").write_text(commands_block(cfg))
+    Path("appendix_commands.tex").write_text(commands_block(cfg, short(plat)))
     m = numbers(data, sizes, ops, prof, plat)
     Path("numbers.tex").write_text("% Auto-generated by make_sections.py. Do not edit by hand.\n"
                                    + "".join(f"\\renewcommand{{\\{k}}}{{{v}}}\n" for k, v in m.items()))

@@ -387,7 +387,7 @@ class TestGeneratedSections(unittest.TestCase):
                 "ec_affine_ms": 12.0, "ec_jacobian_ms": 6.0, "ec_pbc_ms": 0.8}
         plat = {"cpu": "Test CPU", "logical_cores": "8", "ram_gib": 16, "os": "TestOS 1", "python": "3.13.0", "charm_version": "0.62",
                 "cryptography_version": "46.0", "charm_bf_decrypt_checks_membership": False}
-        cfg = {"sizes": self.SIZES, "trials": 5, "commands": ["python3 bench.py --sizes 4,16,64"], "caffeinate": True,
+        cfg = {"sizes": self.SIZES, "trials": 5, "commands": ["python3 bench.py --sizes 4,16,64", 'python3 make_report_assets.py r80.csv --hardware "..." --trials 5'], "caffeinate": True,
                "elgamal_levels": [80, 112, 128]}
         for name, obj in (("ops_results.json", ops), ("profile.json", prof), ("platform.json", plat), ("run_config.json", cfg)):
             (Path(d) / name).write_text(json.dumps(obj))
@@ -411,12 +411,17 @@ class TestGeneratedSections(unittest.TestCase):
             self.assertIn("Test CPU", sec5)
             self.assertIn("4, 16 and 64", sec5)
             self.assertIn("5 times", sec5)
+            commands = (Path(d) / "appendix_commands.tex").read_text()
+            self.assertIn("Test CPU", commands)
+            self.assertNotIn('"..."', commands)
             sec71 = (Path(d) / "sec7_1_generated.tex").read_text()
             self.assertIn("standard deviation over the 5 trials", sec71)
             numbers = (Path(d) / "numbers.tex").read_text()
             self.assertIn("\\renewcommand{\\OvIBEList}{", numbers)
             self.assertNotIn("todo", numbers)  # versions were known, so nothing is left to fill in
             self.assertIn("does not check group membership", numbers)
+            for name in ("ConcSmallSentence", "ConcLargeSentence", "ConcSpreadSentence", "ConcKeySentence"):
+                self.assertIn("\\renewcommand{\\" + name + "}", numbers)
 
     def test_incomplete_data_is_refused(self):
         with tempfile.TemporaryDirectory() as d:

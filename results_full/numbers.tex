@@ -36,3 +36,7 @@
 \renewcommand{\CacheFactor}{3.5}
 \renewcommand{\PPChange}{7\%}
 \renewcommand{\CharmDecryptNote}{The Charm release we used (version 0.62) does not check group membership of $U$ in its decryption, which is consistent with decryption costing the same.}
+\renewcommand{\ConcSmallSentence}{For the smallest file (4~MiB), IBE encryption took 2.2, 6.1 and 13.4 times as long as RSA-OAEP's at 80, 112 and 128 bits, and ElGamal's took 4.8, 31.5 and 100.3 times as long at 80, 112 and 128 bits.}
+\renewcommand{\ConcLargeSentence}{From 1024~MiB upward, IBE's encryption and decryption times stayed within 16\% of RSA-OAEP's at all three levels, so for large files the fixed cost of the IBE operation is spread over the file.}
+\renewcommand{\ConcSpreadSentence}{At the largest file (4096~MiB) the fastest and slowest scheme differed in throughput by at most 19\% at any level.}
+\renewcommand{\ConcKeySentence}{From the lowest to the highest security level, the encryption time of the smallest file changed by factors of 0.9, 18.7 and 5.6 for RSA-OAEP, ElGamal and IBE, while for the largest file the factors were within 6\% of 1, so the key size had little visible effect on large files.}

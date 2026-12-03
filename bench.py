@@ -150,4 +150,4 @@ def main() -> None:
 if __name__ == "__main__":
     main()
     sys.stdout.flush()
-    os._exit(0)  # skip interpreter teardown: Charm can segfault while freeing pairing groups (seen on macOS)
+    os._exit(0)  # skip interpreter teardown: Charm can segfault while freeing pairing groups 

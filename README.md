@@ -11,6 +11,8 @@ Check with: `python -c "from charm.toolbox.pairinggroup import PairingGroup; Pai
 
 ## Run
     make test                          # 47 unit tests
+    make run-all / make rehearsal      # same as python3 run_all.py [--rehearsal]
+    make clean                         # remove caches and the rehearsal folder
     python3 run_all.py --rehearsal     # small end-to-end check (a few minutes), into results_rehearsal/
     python3 run_all.py                 # full run: 4..4096 MiB, 5 trials, three security levels, into results_full/
     python3 run_all.py --no-elgamal-3072 --resume   # skip the slow 3072-bit ElGamal prime / continue an interrupted run
@@ -28,6 +30,8 @@ On the development machine (Apple M3, 16 GiB) the benchmarks took about 23 minut
   all generated from the result files. `run_all.py` runs everything; `collect_platform.py` records the machine.
 - `params/` two generated prime-order Type A pairing curves (about 112 and 128-bit security) used for the key-size comparison.
 - `results_full/` the data and generated report pieces of the final run.
+- `report/` the final LaTeX sources (`main.tex`, `appendix.tex`, `mybib.bib`) with the generated tables, text and figures;
+  compile with pdflatex and bibtex, or upload the folder to Overleaf.
 
 ## Known limitations
 One machine, five trials, no warm-up run. The 4096 MiB measurements are limited by disk and file-cache behaviour and are

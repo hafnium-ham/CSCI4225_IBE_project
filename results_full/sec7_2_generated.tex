@@ -29,6 +29,10 @@ For decryption, the time changed with key size by a factor of: RSA-OAEP 1.37 at 
 
 At 4~MiB the largest growth in encryption time with key size was for ElGamal (18.65$\times$); at 4096~MiB it was for ElGamal (1.06$\times$).
 
+The three security levels were measured in three separate runs, in the order 80, 112 and 128 bits, so differences between levels also include any change in the state of the machine between runs.
+
+At 4096~MiB the decryption time was lower at the highest key size for every scheme (factors below 1). Because this appears for all of them, it points to a difference between the runs (for example disk state) and not to the key size, which affects each scheme differently; we did not test this.
+
 For ElGamal and IBE the key size mattered at least 1.5 times more for the smallest file than for the largest, which is consistent with a key-size-dependent public-key step that is a fixed cost per file while the bulk cipher scales with the file size.
 
 The primitive costs behind these trends are in Table~\ref{tab:growth}.

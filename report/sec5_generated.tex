@@ -1,0 +1,12 @@
+\paragraph{Platform.}
+All measurements were taken on one machine: Apple M3 (8 logical cores, 16~GiB RAM) running macOS 27.2.1. The software was Python 3.13.18, Charm 0.62 (which provides the PBC pairing code), and the \texts{cryptography} package 50.0.2.
+
+\paragraph{What is timed.}
+For each scheme and key size, \texts{bench.py} creates a file of random bytes, times the complete file-encryption call and the complete decryption call (reading the input and writing the output are included), and repeats this 5 times for each of the file sizes 4, 16, 64, 256, 1024 and 4096~MiB (1~MiB $=2^{20}$ bytes). We report the mean and standard deviation.
+After timing, the decrypted file is compared byte for byte with the original, and the run stops with an error if they differ.
+RSA and ElGamal key generation (including the safe-prime search) is done before timing starts and is not part of the file times.
+The per-operation costs in Sections~\ref{sec:counts} and~\ref{sec:charm} are medians of 100 calls from \texts{bench\_ops.py}.
+
+\paragraph{Limitations of the measurements.}
+There is no warm-up run, so the first trial includes cold caches. Files are read from and written to the operating system's file cache, which favours the fast schemes at small sizes. All runs are on a single machine, and times for the largest files include disk speed.
+The machine was kept awake with \texts{caffeinate}. CPU frequency scaling, thermal throttling and background activity were not measured or controlled.
